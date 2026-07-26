@@ -1,0 +1,45 @@
+server:
+  port: ${MCP_SERVER_PORT:8090}
+
+spring:
+  application:
+    name: payment-mcp-server
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:dummy-key}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+    mcp:
+      server:
+        name: payment-intelligence-agent-mcp
+        version: 0.0.1
+        type: SYNC
+        instructions: Payment MCP server exposing order, error code and knowledge search tools.
+        sse-endpoint: /mcp/sse
+        sse-message-endpoint: /mcp/messages
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+
+payment-agent:
+  rag:
+    index-name: ${RAG_INDEX_NAME:kb_document_chunk_index}
+    embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}
+    top-k: ${RAG_TOP_K:5}
+    chunk:
+      target-size: 800
+      overlap-size: 120
+
+logging:
+  level:
+    root: info
+    com.payment.agent: info

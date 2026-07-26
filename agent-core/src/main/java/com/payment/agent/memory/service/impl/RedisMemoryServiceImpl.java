@@ -1,0 +1,115 @@
+package com.payment.agent.memory.service.impl;
+
+import com.payment.agent.memory.dto.MemoryMessageDto;
+import com.payment.agent.memory.entity.RedisConversationMemory;
+import com.payment.agent.memory.repository.RedisConversationMemoryRepository;
+import com.payment.agent.memory.service.MemoryService;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+/**
+ * @author Payment Agent Team
+ * @since 0.0.1
+ * @description Redis-backed short-term Agent memory service.
+ */
+@Service
+public class RedisMemoryServiceImpl implements MemoryService {
+
+    private static final String USER_ROLE = "USER";
+    private static final int DEFAULT_MAX_MESSAGES = 20;
+
+    private final RedisConversationMemoryRepository memoryRepository;
+    private final Duration ttl;
+    private final int maxMessages;
+
+    public RedisMemoryServiceImpl(
+            RedisConversationMemoryRepository memoryRepository,
+            @Value("${payment-agent.memory.redis.ttl:PT24H}") Duration ttl,
+            @Value("${payment-agent.memory.redis.max-messages:20}") int maxMessages
+    ) {
+        this.memoryRepository = memoryRepository;
+        this.ttl = ttl;
+        this.maxMessages = maxMessages > 0 ? maxMessages : DEFAULT_MAX_MESSAGES;
+    }
+
+    @Override
+    public void saveUserMessage(Long userId, Long spaceId, String conversationId, String content) {
+        validateUserMessage(userId, conversationId, content);
+        RedisConversationMemory memory = memoryRepository.findByConversationId(conversationId)
+                .orElseGet(() -> new RedisConversationMemory(
+                        conversationId,
+                        userId,
+                        spaceId,
+                        null,
+                        List.of(),
+                        null
+                ));
+
+        List<MemoryMessageDto> messages = new ArrayList<>(memory.getRecentMessages());
+        messages.add(new MemoryMessageDto(USER_ROLE, content, OffsetDateTime.now().toString()));
+        memory.setUserId(userId);
+        memory.setSpaceId(spaceId);
+        memory.setRecentMessages(trimMessages(messages));
+        memory.setUpdatedTime(OffsetDateTime.now().toString());
+
+        memoryRepository.save(memory, ttl);
+        memoryRepository.saveActiveConversationId(userId, conversationId, ttl);
+    }
+
+    @Override
+    public List<MemoryMessageDto> getRecentContext(String conversationId, int rounds) {
+        if (!StringUtils.hasText(conversationId) || rounds <= 0) {
+            return List.of();
+        }
+        int messageLimit = Math.multiplyExact(rounds, 2);
+        return memoryRepository.findByConversationId(conversationId)
+                .map(RedisConversationMemory::getRecentMessages)
+                .map(messages -> tail(messages, messageLimit))
+                .orElseGet(List::of);
+    }
+
+    @Override
+    public Optional<RedisConversationMemory> getConversationMemory(String conversationId) {
+        if (!StringUtils.hasText(conversationId)) {
+            return Optional.empty();
+        }
+        return memoryRepository.findByConversationId(conversationId);
+    }
+
+    @Override
+    public Optional<String> getActiveConversationId(Long userId) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        return memoryRepository.findActiveConversationId(userId);
+    }
+
+    private void validateUserMessage(Long userId, String conversationId, String content) {
+        Objects.requireNonNull(userId, "userId is required");
+        if (!StringUtils.hasText(conversationId)) {
+            throw new IllegalArgumentException("conversationId is required");
+        }
+        if (!StringUtils.hasText(content)) {
+            throw new IllegalArgumentException("content is required");
+        }
+    }
+
+    private List<MemoryMessageDto> trimMessages(List<MemoryMessageDto> messages) {
+        return tail(messages, maxMessages);
+    }
+
+    private List<MemoryMessageDto> tail(List<MemoryMessageDto> messages, int limit) {
+        if (messages == null || messages.isEmpty()) {
+            return List.of();
+        }
+        int fromIndex = Math.max(0, messages.size() - limit);
+        return List.copyOf(messages.subList(fromIndex, messages.size()));
+    }
+}

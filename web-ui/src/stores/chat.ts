@@ -1,0 +1,290 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { streamAgentChatApi, type AgentStep, type AgentStreamEvent } from '@/api/agent'
+
+export interface KnowledgeReference {
+  documentId: string
+  title: string
+  content: string
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  displayContent: string
+  createdAt: string
+  status?: string
+  intent?: string
+  steps?: AgentStep[]
+  references?: KnowledgeReference[]
+  elapsedMs?: number
+}
+
+export interface ChatSession {
+  id: string
+  title: string
+  messages: ChatMessage[]
+  createdAt: string
+  updatedAt: string
+}
+
+const STORAGE_KEY = 'aea_chat_sessions'
+
+export const useChatStore = defineStore('chat', () => {
+  const sessions = ref<ChatSession[]>(loadSessions())
+  const activeSessionId = ref(sessions.value[0]?.id || '')
+  const isResponding = ref(false)
+  const currentStage = ref('')
+
+  const activeSession = computed(() => sessions.value.find((item) => item.id === activeSessionId.value) || null)
+
+  function createSession() {
+    const now = new Date().toISOString()
+    const session: ChatSession = {
+      id: crypto.randomUUID(),
+      title: 'New chat',
+      messages: [],
+      createdAt: now,
+      updatedAt: now
+    }
+    sessions.value.unshift(session)
+    activeSessionId.value = session.id
+    persist()
+  }
+
+  function selectSession(id: string) {
+    activeSessionId.value = id
+  }
+
+  function deleteSession(id: string) {
+    sessions.value = sessions.value.filter((item) => item.id !== id)
+    if (activeSessionId.value === id) {
+      activeSessionId.value = sessions.value[0]?.id || ''
+    }
+    if (!activeSessionId.value) {
+      createSession()
+      return
+    }
+    persist()
+  }
+
+  async function sendMessage(content: string) {
+    const text = content.trim()
+    if (!text || isResponding.value) {
+      return
+    }
+    if (!activeSession.value) {
+      createSession()
+    }
+    const session = activeSession.value
+    if (!session) {
+      return
+    }
+
+    appendMessage(session.id, createMessage('user', text))
+    if (session.title === 'New chat') {
+      patchSession(session.id, { title: text.slice(0, 24) })
+    }
+
+    const assistantMessage = createMessage('assistant', '')
+    assistantMessage.status = 'RUNNING'
+    appendMessage(session.id, assistantMessage)
+    isResponding.value = true
+
+    const startedAt = performance.now()
+    let streamedAnswer = ''
+    let hasDelta = false
+    try {
+      await streamAgentChatApi(text, 1, {
+        onEvent: (event) => {
+          handleStreamEvent(event, session.id, assistantMessage.id, startedAt, {
+            get hasDelta() {
+              return hasDelta
+            },
+            set hasDelta(value: boolean) {
+              hasDelta = value
+            },
+            get streamedAnswer() {
+              return streamedAnswer
+            },
+            set streamedAnswer(value: string) {
+              streamedAnswer = value
+            }
+          })
+        }
+      })
+    } catch (error) {
+      patchMessage(session.id, assistantMessage.id, {
+        status: 'ERROR',
+        content: 'Request failed. Check service status and try again.',
+        displayContent: 'Request failed. Check service status and try again.'
+      })
+      throw error
+    } finally {
+      isResponding.value = false
+      touchSession(session.id)
+      persist()
+      window.setTimeout(() => {
+        currentStage.value = ''
+      }, 1200)
+    }
+  }
+
+  if (sessions.value.length === 0) {
+    createSession()
+  }
+
+  function appendMessage(sessionId: string, message: ChatMessage) {
+    const session = sessions.value.find((item) => item.id === sessionId)
+    if (!session) {
+      return
+    }
+    replaceSession({
+      ...session,
+      messages: [...session.messages, message],
+      updatedAt: new Date().toISOString()
+    })
+    persist()
+  }
+
+  function patchMessage(sessionId: string, messageId: string, patch: Partial<ChatMessage>) {
+    const session = sessions.value.find((item) => item.id === sessionId)
+    if (!session) {
+      return
+    }
+    replaceSession({
+      ...session,
+      messages: session.messages.map((message) => (message.id === messageId ? { ...message, ...patch } : message)),
+      updatedAt: new Date().toISOString()
+    })
+  }
+
+  function touchSession(sessionId: string) {
+    patchSession(sessionId, {})
+  }
+
+  function patchSession(sessionId: string, patch: Partial<Omit<ChatSession, 'id' | 'messages'>>) {
+    const session = sessions.value.find((item) => item.id === sessionId)
+    if (session) {
+      replaceSession({ ...session, ...patch, updatedAt: new Date().toISOString() })
+    }
+  }
+
+  function replaceSession(nextSession: ChatSession) {
+    sessions.value = sessions.value.map((session) => (session.id === nextSession.id ? nextSession : session))
+  }
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.value))
+  }
+
+  function handleStreamEvent(
+    event: AgentStreamEvent,
+    sessionId: string,
+    messageId: string,
+    startedAt: number,
+    streamState: {
+      hasDelta: boolean
+      streamedAnswer: string
+    }
+  ) {
+    if (event.type === 'stage') {
+      currentStage.value = event.content || ''
+      return
+    }
+
+    if (event.type === 'metadata' || event.type === 'done') {
+      if (event.type === 'done') {
+        currentStage.value = 'Done.'
+      }
+      patchMessage(sessionId, messageId, {
+        status: event.status,
+        intent: event.intent,
+        steps: event.steps,
+        references: extractReferences(event.steps),
+        elapsedMs: Math.round(performance.now() - startedAt)
+      })
+      return
+    }
+
+    if (event.type === 'delta') {
+      streamState.hasDelta = true
+      streamState.streamedAnswer += event.content || ''
+      patchMessage(sessionId, messageId, {
+        content: streamState.streamedAnswer,
+        displayContent: normalizeAnswer(streamState.streamedAnswer)
+      })
+      return
+    }
+
+    if (event.type === 'error') {
+      throw new Error(event.content || 'Stream failed')
+    }
+  }
+
+  return {
+    sessions,
+    activeSessionId,
+    activeSession,
+    isResponding,
+    currentStage,
+    createSession,
+    selectSession,
+    deleteSession,
+    sendMessage
+  }
+})
+
+function createMessage(role: ChatMessage['role'], content: string): ChatMessage {
+  return {
+    id: crypto.randomUUID(),
+    role,
+    content,
+    displayContent: content,
+    createdAt: new Date().toISOString()
+  }
+}
+
+function loadSessions(): ChatSession[] {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) {
+    return []
+  }
+  try {
+    return JSON.parse(raw) as ChatSession[]
+  } catch {
+    localStorage.removeItem(STORAGE_KEY)
+    return []
+  }
+}
+
+function extractReferences(steps: AgentStep[] = []): KnowledgeReference[] {
+  const knowledge = steps.find((step) => step.name === 'KnowledgeObservation')
+  if (!knowledge?.content) {
+    return []
+  }
+  const references = new Map<string, KnowledgeReference>()
+  const pattern = /\[chunk_id=([^,\]]+),\s*title=([^,\]]+),[^\]]*\]/g
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(knowledge.content)) !== null) {
+    const title = match[2]?.trim() || 'Knowledge document'
+    const key = title.toLowerCase()
+    if (!references.has(key)) {
+      references.set(key, {
+        documentId: key,
+        title,
+        content: knowledge.content
+      })
+    }
+  }
+  return Array.from(references.values())
+}
+
+function normalizeAnswer(answer?: string) {
+  const text = answer?.trim()
+  if (text) {
+    return text
+  }
+  return 'No answer generated. Try asking a more specific enterprise knowledge or order question.'
+}

@@ -1,0 +1,93 @@
+server:
+  port: 18080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: payment-agent
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:payment_agent}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:payment_agent}
+    password: ${MYSQL_PASSWORD:payment_agent}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 3s
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
+    username: ${ELASTICSEARCH_USERNAME:}
+    password: ${ELASTICSEARCH_PASSWORD:}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:dummy-key}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+    mcp:
+      server:
+        name: payment-intelligence-agent-mcp
+        version: 0.0.1
+        type: SYNC
+        instructions: Payment domain MCP server exposing order, error code and knowledge search tools.
+        sse-endpoint: /mcp/sse
+        sse-message-endpoint: /mcp/messages
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: info
+    com.payment.agent: debug
+
+payment-agent:
+  rag:
+    index-name: kb_document_chunk_index
+    embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}
+    top-k: 5
+    candidate-multiplier: ${RAG_CANDIDATE_MULTIPLIER:3}
+    min-score: ${RAG_MIN_SCORE:1.5}
+    high-confidence-score: ${RAG_HIGH_CONFIDENCE_SCORE:1.75}
+    min-keyword-matches: ${RAG_MIN_KEYWORD_MATCHES:1}
+    chunk:
+      target-size: 800
+      overlap-size: 120
+  security:
+    jwt:
+      issuer: payment-agent
+      secret: ${JWT_SECRET:payment-agent-local-development-secret-key-must-be-replaced}
+      access-token-ttl: 2h
