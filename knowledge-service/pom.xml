@@ -6,7 +6,7 @@
 
     <parent>
         <groupId>com.payment</groupId>
-        <artifactId>payment-agent</artifactId>
+        <artifactId>ai-enterprise-knowledge-hub</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 

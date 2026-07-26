@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: payment-mcp-server
+    name: enterprise-knowledge-mcp-server
   elasticsearch:
     uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
   ai:
@@ -18,10 +18,10 @@ spring:
           model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
     mcp:
       server:
-        name: payment-intelligence-agent-mcp
+        name: ai-enterprise-knowledge-hub-mcp
         version: 0.0.1
         type: SYNC
-        instructions: Payment MCP server exposing order, error code and knowledge search tools.
+        instructions: Enterprise knowledge hub MCP server exposing business tools, error code lookup and knowledge search.
         sse-endpoint: /mcp/sse
         sse-message-endpoint: /mcp/messages
         capabilities:

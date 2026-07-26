@@ -7,7 +7,7 @@ import org.mybatis.spring.annotation.MapperScan;
 /**
  * @author Payment Agent Team
  * @since 0.0.1
- * @description Payment Intelligence Agent application bootstrap.
+ * @description AI Enterprise Knowledge Hub application bootstrap.
  */
 @SpringBootApplication(scanBasePackages = "com.payment.agent")
 @MapperScan("com.payment.agent.**.mapper")

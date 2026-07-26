@@ -24,7 +24,7 @@ import org.springframework.ai.chat.model.ChatModel;
 /**
  * @author Payment Agent Team
  * @since 0.0.1
- * @description Unit tests for payment Agent orchestration.
+ * @description Unit tests for enterprise assistant orchestration.
  */
 @ExtendWith(MockitoExtension.class)
 class PaymentAgentOrchestratorTest {
@@ -75,7 +75,7 @@ class PaymentAgentOrchestratorTest {
                         1.91
                 ))
         ));
-        when(chatModel.call(contains("Payment Intelligence Agent"))).thenReturn("结论：渠道余额不足，充值后重新发起退款。");
+        when(chatModel.call(contains("AI Enterprise Knowledge Hub Assistant"))).thenReturn("结论：渠道余额不足，充值后重新发起退款。");
 
         var response = orchestrator.run(new AgentChatRequest("订单10086退款失败怎么办？", 1L));
 

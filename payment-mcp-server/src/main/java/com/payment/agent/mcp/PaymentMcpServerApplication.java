@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * @author Payment Agent Team
  * @since 0.0.1
- * @description Standalone MCP server bootstrap for payment domain tools.
+ * @description Standalone MCP server bootstrap for enterprise knowledge tools.
  */
 @SpringBootApplication(scanBasePackages = {
         "com.payment.agent.mcp",

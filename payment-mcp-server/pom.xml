@@ -6,11 +6,11 @@
 
     <parent>
         <groupId>com.payment</groupId>
-        <artifactId>payment-agent</artifactId>
+        <artifactId>ai-enterprise-knowledge-hub</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
-    <artifactId>payment-mcp-server</artifactId>
+    <artifactId>enterprise-knowledge-mcp-server</artifactId>
     <packaging>jar</packaging>
 
     <dependencies>

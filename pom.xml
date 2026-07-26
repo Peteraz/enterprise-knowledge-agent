@@ -12,12 +12,12 @@
     </parent>
 
     <groupId>com.payment</groupId>
-    <artifactId>payment-agent</artifactId>
+    <artifactId>ai-enterprise-knowledge-hub</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>payment-agent</name>
-    <description>Payment Intelligence Agent enterprise knowledge base AI assistant.</description>
+    <name>AI Enterprise Knowledge Hub</name>
+    <description>Enterprise AI knowledge base, RAG assistant, tool calling workspace and MCP server.</description>
 
     <modules>
         <module>common</module>

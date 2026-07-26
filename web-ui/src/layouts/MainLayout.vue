@@ -4,8 +4,8 @@
       <div class="brand">
         <div class="brand-mark">AI</div>
         <div>
-          <div class="brand-name">AI Enterprise</div>
-          <div class="brand-subtitle">Assistant</div>
+          <div class="brand-name">AI Knowledge</div>
+          <div class="brand-subtitle">Hub</div>
         </div>
       </div>
 
@@ -48,7 +48,7 @@
       <el-header class="topbar">
         <div>
           <div class="page-title">{{ pageTitle }}</div>
-          <div class="page-subtitle">Enterprise knowledge, tool calling, and AI Q&A workspace</div>
+          <div class="page-subtitle">Enterprise knowledge base, RAG search, tool calling, and AI Q&A workspace</div>
         </div>
       </el-header>
       <el-main class="workspace">

@@ -5,7 +5,7 @@ server:
 
 spring:
   application:
-    name: payment-agent
+    name: ai-enterprise-knowledge-hub
   profiles:
     active: dev
   datasource:
@@ -36,10 +36,10 @@ spring:
           model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
     mcp:
       server:
-        name: payment-intelligence-agent-mcp
+        name: ai-enterprise-knowledge-hub-mcp
         version: 0.0.1
         type: SYNC
-        instructions: Payment domain MCP server exposing order, error code and knowledge search tools.
+        instructions: Enterprise knowledge hub MCP server exposing business tools, error code lookup and knowledge search.
         sse-endpoint: /mcp/sse
         sse-message-endpoint: /mcp/messages
         capabilities:
@@ -88,6 +88,6 @@ payment-agent:
       overlap-size: 120
   security:
     jwt:
-      issuer: payment-agent
-      secret: ${JWT_SECRET:payment-agent-local-development-secret-key-must-be-replaced}
+      issuer: ai-enterprise-knowledge-hub
+      secret: ${JWT_SECRET:ai-enterprise-knowledge-hub-local-development-secret-key}
       access-token-ttl: 2h

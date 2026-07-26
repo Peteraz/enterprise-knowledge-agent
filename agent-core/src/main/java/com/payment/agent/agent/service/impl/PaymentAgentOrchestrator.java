@@ -23,7 +23,7 @@ import org.springframework.util.StringUtils;
 /**
  * @author Payment Agent Team
  * @since 0.0.1
- * @description ReAct-style payment Agent orchestrator.
+ * @description ReAct-style enterprise assistant orchestrator.
  */
 @Service
 public class PaymentAgentOrchestrator implements AgentOrchestrator {
@@ -163,7 +163,8 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
     private String summarize(String message, String intent, AgentContext context) {
         String prompt = """
-                You are Payment Intelligence Agent for internal customer support, operation and developer support teams.
+                You are AI Enterprise Knowledge Hub Assistant for internal customer support, operations,
+                product, technical support and developer teams.
                 Generate the final answer based only on the ReAct observations below.
 
                 User message:

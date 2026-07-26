@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * @author Payment Agent Team
  * @since 0.0.1
- * @description Registers existing payment tools as MCP tool callbacks.
+ * @description Registers existing enterprise assistant tools as MCP tool callbacks.
  */
 @Configuration
 public class McpToolRegistrationConfig {

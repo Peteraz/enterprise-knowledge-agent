@@ -4,8 +4,8 @@
       <div class="login-brand">
         <div class="brand-mark large">AI</div>
         <div>
-          <h1>AI Enterprise Assistant</h1>
-          <p>Enterprise knowledge assistant</p>
+          <h1>AI Enterprise Knowledge Hub</h1>
+          <p>Knowledge base, RAG chat, tools, and operational memory</p>
         </div>
       </div>
 
