@@ -66,6 +66,7 @@ export async function streamAgentChatApi(message: string, spaceId = 1, callbacks
       break
     }
     buffer += decoder.decode(value, { stream: true })
+    // SSE 事件以空行分隔，网络分包可能切断 JSON，所以保留最后一个未完整片段到下轮解析。
     const chunks = buffer.split(/\r?\n\r?\n/)
     buffer = chunks.pop() || ''
     for (const chunk of chunks) {
@@ -89,6 +90,7 @@ export async function streamAgentChatApi(message: string, spaceId = 1, callbacks
 }
 
 function parseSseChunk(chunk: string): AgentStreamEvent | null {
+  // Spring SseEmitter 输出的业务数据在 data 行里，event 名称只用于浏览器协议层识别。
   const dataLines = chunk
     .split(/\r?\n/)
     .filter((line) => line.startsWith('data:'))

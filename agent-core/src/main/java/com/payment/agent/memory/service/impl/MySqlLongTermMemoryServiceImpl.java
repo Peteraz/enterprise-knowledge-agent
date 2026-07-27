@@ -13,9 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description MySQL-backed long-term Agent memory service.
+ * @description 基于 MySQL 的长期记忆服务，保存完整 Conversation 和 Message 历史。
  */
 @Service
 public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
@@ -37,6 +37,7 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
     @Transactional(rollbackFor = Exception.class)
     public ConversationEntity createConversation(Long userId, String title) {
         Objects.requireNonNull(userId, "userId is required");
+        // 长期会话是完整聊天历史的根记录，后续用户消息和 AI 回复都归属到该会话。
         ConversationEntity conversation = new ConversationEntity();
         conversation.setUserId(userId);
         conversation.setTitle(StringUtils.hasText(title) ? title : DEFAULT_TITLE);
@@ -71,6 +72,7 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
         if (!StringUtils.hasText(content)) {
             throw new IllegalArgumentException("content is required");
         }
+        // MySQL 保存完整原文和 token 估算值，便于历史回放、审计和后续成本统计。
         MessageEntity message = new MessageEntity();
         message.setConversationId(conversationId);
         message.setRole(role);

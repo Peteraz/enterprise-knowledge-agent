@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Payment Agent API.
+ * @description 企业助手 Agent API，提供普通问答和 SSE 流式问答入口。
  */
 @Validated
 @RestController
@@ -44,6 +44,7 @@ public class AgentController {
 
     private void streamChat(AgentChatRequest request, SseEmitter emitter) {
         try {
+            // 先推送阶段事件，前端可以立即展示 Agent 正在推理、调用工具和检索知识库。
             send(emitter, AgentChatStreamEvent.stage("Thinking..."));
             send(emitter, AgentChatStreamEvent.stage("Tool Calling..."));
             send(emitter, AgentChatStreamEvent.stage("Knowledge Search..."));
@@ -51,6 +52,7 @@ public class AgentController {
 
             AgentChatResponse response = agentOrchestrator.run(request);
             send(emitter, AgentChatStreamEvent.metadata(response));
+            // 当前实现复用同步编排结果，再按句子和空白拆分为 delta 事件输出给前端。
             for (String token : splitAnswer(response.answer())) {
                 send(emitter, AgentChatStreamEvent.delta(token));
             }
@@ -60,7 +62,7 @@ public class AgentController {
             try {
                 send(emitter, AgentChatStreamEvent.error(exception.getMessage()));
             } catch (IOException ignored) {
-                // Client connection may already be closed.
+                // 客户端连接可能已经关闭，这里只需要结束服务端 emitter。
             }
             emitter.completeWithError(exception);
         }

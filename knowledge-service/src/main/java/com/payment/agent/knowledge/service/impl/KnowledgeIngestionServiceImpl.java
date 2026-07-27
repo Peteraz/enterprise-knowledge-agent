@@ -29,9 +29,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Knowledge document ingestion implementation.
+ * @description 知识文档入库服务实现，串联解析、清洗、切分、向量化和索引写入流程。
  */
 @Service
 public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService {
@@ -74,6 +74,7 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
         String fileName = StringUtils.cleanPath(file.getOriginalFilename());
         String fileType = detectFileType(fileName);
 
+        // 入库流程保持线性：解析原文、清洗噪声、切分 chunk，再分别写 MySQL 和向量索引。
         String rawText = documentParser.parse(file);
         String cleanText = textCleaner.clean(rawText);
         List<TextChunk> chunks = textChunker.split(cleanText);
@@ -89,6 +90,7 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
                 .toList();
         persistedChunks.forEach(kbDocumentChunkMapper::insert);
 
+        // Embedding 与已持久化 chunk 按 chunkIndex 对齐，确保 ES 文档可以回查 MySQL 原文。
         List<float[]> vectors = embeddingService.embedBatch(chunks.stream().map(TextChunk::content).toList());
         List<String> tagList = splitTags(tags);
         List<VectorDocument> vectorDocuments = persistedChunks.stream()

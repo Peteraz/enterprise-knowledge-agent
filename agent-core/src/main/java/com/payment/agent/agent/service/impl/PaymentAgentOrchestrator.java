@@ -21,9 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description ReAct-style enterprise assistant orchestrator.
+ * @description 基于 ReAct 思路的企业助手编排器，负责意图识别、工具调用、知识检索和最终回答生成。
  */
 @Service
 public class PaymentAgentOrchestrator implements AgentOrchestrator {
@@ -49,6 +49,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
     @Override
     public AgentChatResponse run(AgentChatRequest request) {
+        // 每次请求都生成一份运行状态，前端可以据此展示 Agent 的思考、行动和观察过程。
         AgentRunState state = new AgentRunState(request.message(), request.spaceId());
         agentStateRepository.save(state);
         state.addStep(AgentStepType.THOUGHT, "START", "Create an Agent run and start intent recognition.");
@@ -69,6 +70,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         OrderToolResult order = null;
         ErrorCodeToolResult errorCode = null;
         if (needTools) {
+            // 只有明确需要业务工具时才调用订单和错误码工具，普通知识问答会直接走 RAG 检索。
             state.setStatus(AgentRunStatus.TOOL_REQUIRED);
             state.addStep(AgentStepType.ACTION, "queryOrder", "Call queryOrder(orderNo=" + orderNo + ")");
             order = paymentToolService.queryOrder(orderNo);
@@ -80,6 +82,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
             state.setStatus(AgentRunStatus.TOOL_EXECUTED);
         }
 
+        // 将工具观察结果拼回检索关键词，帮助 RAG 从 SOP 中召回更贴近当前问题的处理规则。
         String keyword = buildKnowledgeKeyword(request.message(), order, errorCode);
         state.addStep(AgentStepType.ACTION, "searchKnowledge", "Call searchKnowledge(keyword=" + keyword + ")");
         KnowledgeToolResult knowledge = knowledgeToolService.searchKnowledge(keyword);
@@ -88,6 +91,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
         AgentContext context = new AgentContext(orderNo, order, errorCode, knowledge.hits());
         state.addStep(AgentStepType.THOUGHT, "FinalReasoning", "Synthesize tool observations and SOP evidence.");
+        // 最终回答只基于工具观察和知识库证据生成，避免模型脱离企业数据自由发挥。
         String answer = summarize(request.message(), intent, context);
         state.setAnswer(answer);
         state.setStatus(AgentRunStatus.COMPLETED);

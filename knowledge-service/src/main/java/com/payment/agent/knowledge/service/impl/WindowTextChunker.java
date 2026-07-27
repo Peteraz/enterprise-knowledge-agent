@@ -8,9 +8,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Window chunker with overlap and sentence boundary preference.
+ * @description 支持重叠窗口和句子边界优先的文本切分器。
  */
 @Service
 public class WindowTextChunker implements TextChunker {
@@ -33,6 +33,7 @@ public class WindowTextChunker implements TextChunker {
         List<TextChunk> chunks = new ArrayList<>();
         int start = 0;
         int index = 0;
+        // 使用滑动窗口切分长文档，保留少量重叠内容，避免关键语义被切在两个 chunk 边界外。
         while (start < text.length()) {
             int end = chooseEnd(text, start, targetSize);
             String content = text.substring(start, end).trim();
@@ -54,6 +55,7 @@ public class WindowTextChunker implements TextChunker {
         int hardEnd = Math.min(text.length(), start + targetSize);
         int softEnd = Math.min(text.length(), start + targetSize + targetSize / 4);
         int minEnd = Math.min(text.length(), start + targetSize * 3 / 5);
+        // 在合理长度范围内优先选择句子或段落边界，让召回片段更完整、可读。
         int boundary = lastBoundary(text, minEnd, softEnd);
         return boundary > start ? boundary : hardEnd;
     }

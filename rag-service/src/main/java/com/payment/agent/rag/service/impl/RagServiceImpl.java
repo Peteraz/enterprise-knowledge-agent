@@ -17,9 +17,9 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Retrieval augmented generation service.
+ * @description RAG 检索增强生成服务，负责知识召回、相关性过滤和答案生成。
  */
 @Service
 public class RagServiceImpl implements RagService {
@@ -51,6 +51,7 @@ public class RagServiceImpl implements RagService {
     }
 
     private List<RagSearchResult> searchRelevant(String query, Long spaceId, int topK) {
+        // 先扩大候选集，再做业务相关性过滤，避免弱相关 chunk 直接进入最终上下文。
         int candidateSize = Math.max(topK, topK * Math.max(1, ragProperties.getCandidateMultiplier()));
         Set<String> queryTerms = extractTerms(query);
         return vectorStoreService.search(query, spaceId, candidateSize).stream()
@@ -63,6 +64,7 @@ public class RagServiceImpl implements RagService {
         if (result.score() < ragProperties.getMinScore()) {
             return false;
         }
+        // 高置信向量结果直接通过；边界分数结果必须再命中关键词，降低无关文档混入概率。
         if (result.score() >= ragProperties.getHighConfidenceScore() || queryTerms.isEmpty()) {
             return true;
         }
@@ -95,6 +97,7 @@ public class RagServiceImpl implements RagService {
     }
 
     private void addCjkBigrams(String token, Set<String> terms) {
+        // 中文没有天然空格分词，补充二元词可提升短问题和长段落之间的匹配稳定性。
         for (int index = 0; index + 2 <= token.length(); index++) {
             terms.add(token.substring(index, index + 2));
         }

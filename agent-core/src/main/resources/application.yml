@@ -75,17 +75,25 @@ logging:
     com.payment.agent: debug
 
 payment-agent:
+  # RAG 检索配置：控制 ES 向量索引、召回数量、分数阈值和文档切分策略。
   rag:
     index-name: kb_document_chunk_index
     embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}
     top-k: 5
+    # 先召回 top-k 的多倍候选，再做相关性过滤，减少无关 chunk 混入最终 Prompt。
     candidate-multiplier: ${RAG_CANDIDATE_MULTIPLIER:3}
     min-score: ${RAG_MIN_SCORE:1.5}
     high-confidence-score: ${RAG_HIGH_CONFIDENCE_SCORE:1.75}
     min-keyword-matches: ${RAG_MIN_KEYWORD_MATCHES:1}
     chunk:
+      # 当前按字符窗口切分，target-size 是目标字符数，overlap-size 是相邻 chunk 重叠字符数。
       target-size: 800
       overlap-size: 120
+  # Memory 配置：Redis 保存短期上下文，MySQL 保存完整会话历史。
+  memory:
+    redis:
+      ttl: ${MEMORY_REDIS_TTL:PT24H}
+      max-messages: ${MEMORY_REDIS_MAX_MESSAGES:20}
   security:
     jwt:
       issuer: ai-enterprise-knowledge-hub

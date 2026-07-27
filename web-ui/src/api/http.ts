@@ -26,6 +26,7 @@ http.interceptors.request.use((config) => {
   const authStore = useAuthStore()
   const token = authStore.token || localStorage.getItem(TOKEN_KEY)
   if (token) {
+    // 所有业务接口统一通过 Bearer Token 鉴权，避免各页面重复拼接请求头。
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
@@ -46,6 +47,7 @@ http.interceptors.response.use(
       const message = result.message || 'Request failed'
       ElMessage.error(message)
       if (result.code === UNAUTHORIZED_CODE) {
+        // 后端业务码 40100 表示登录态失效，前端统一清理 token 并回到登录页。
         redirectToLogin()
       }
       return Promise.reject(new Error(message))

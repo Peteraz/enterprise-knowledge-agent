@@ -30,9 +30,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Elasticsearch dense_vector implementation.
+ * @description 基于 Elasticsearch dense_vector 的知识分块向量存储实现。
  */
 @Service
 public class ElasticsearchVectorStoreService implements VectorStoreService {
@@ -69,6 +69,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
     public void ensureIndex() {
         String indexName = ragProperties.getIndexName();
         try {
+            // 应用启动和检索写入前都会确认索引存在，降低本地首次启动的配置门槛。
             restClient.performRequest(new Request("HEAD", "/" + indexName));
         } catch (ResponseException exception) {
             if (exception.getResponse().getStatusLine().getStatusCode() == 404) {
@@ -105,6 +106,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
     }
 
     private void createIndex(String indexName) {
+        // content_vector 用于语义召回，其他 metadata 字段用于空间隔离、展示引用和后续过滤。
         Map<String, Object> vectorMapping = Map.of(
                 "type", "dense_vector",
                 "dims", ragProperties.getEmbeddingDimensions(),
@@ -167,6 +169,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
         }
 
         Map<String, Object> boolQuery = Map.of("bool", Map.of("filter", filters));
+        // cosineSimilarity 原始范围约为 [-1, 1]，加 1 后让分数更适合做正向阈值过滤。
         Map<String, Object> script = Map.of(
                 "source", "cosineSimilarity(params.query_vector, 'content_vector') + 1.0",
                 "params", Map.of("query_vector", toFloatList(queryVector))
@@ -213,6 +216,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
     }
 
     private void validateDimensions(float[] vector) {
+        // 向量维度必须与 ES 索引 mapping 一致，否则写入或检索会在运行时失败。
         if (vector.length != ragProperties.getEmbeddingDimensions()) {
             throw new BusinessException(
                     ErrorCode.BAD_REQUEST,

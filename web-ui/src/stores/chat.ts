@@ -96,6 +96,7 @@ export const useChatStore = defineStore('chat', () => {
     let streamedAnswer = ''
     let hasDelta = false
     try {
+      // Chat 页面优先消费 SSE 接口，阶段事件更新运行状态，delta 事件逐步拼接回答内容。
       await streamAgentChatApi(text, 1, {
         onEvent: (event) => {
           handleStreamEvent(event, session.id, assistantMessage.id, startedAt, {
@@ -264,6 +265,7 @@ function extractReferences(steps: AgentStep[] = []): KnowledgeReference[] {
   if (!knowledge?.content) {
     return []
   }
+  // 后端步骤里包含多个 chunk 引用，前端展示时按文档标题去重，避免引用区被 chunk 列表刷屏。
   const references = new Map<string, KnowledgeReference>()
   const pattern = /\[chunk_id=([^,\]]+),\s*title=([^,\]]+),[^\]]*\]/g
   let match: RegExpExecArray | null

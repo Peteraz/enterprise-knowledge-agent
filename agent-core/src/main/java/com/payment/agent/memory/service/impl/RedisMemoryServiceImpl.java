@@ -15,9 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * @author Payment Agent Team
+ * @author AI Enterprise Knowledge Hub 团队
  * @since 0.0.1
- * @description Redis-backed short-term Agent memory service.
+ * @description 基于 Redis 的短期记忆服务，只保存最近上下文，用于 Agent 实时推理。
  */
 @Service
 public class RedisMemoryServiceImpl implements MemoryService {
@@ -42,6 +42,7 @@ public class RedisMemoryServiceImpl implements MemoryService {
     @Override
     public void saveUserMessage(Long userId, Long spaceId, String conversationId, String content) {
         validateUserMessage(userId, conversationId, content);
+        // Redis 只维护活跃会话的最近消息；完整历史由 MySQL 长期记忆负责保存。
         RedisConversationMemory memory = memoryRepository.findByConversationId(conversationId)
                 .orElseGet(() -> new RedisConversationMemory(
                         conversationId,
@@ -59,6 +60,7 @@ public class RedisMemoryServiceImpl implements MemoryService {
         memory.setRecentMessages(trimMessages(messages));
         memory.setUpdatedTime(OffsetDateTime.now().toString());
 
+        // 每次写入都刷新 TTL，让持续对话保活，长期不活跃的上下文自动释放。
         memoryRepository.save(memory, ttl);
         memoryRepository.saveActiveConversationId(userId, conversationId, ttl);
     }
@@ -68,6 +70,7 @@ public class RedisMemoryServiceImpl implements MemoryService {
         if (!StringUtils.hasText(conversationId) || rounds <= 0) {
             return List.of();
         }
+        // 一轮对话通常包含用户消息和 AI 回复，因此按 rounds * 2 取最近消息。
         int messageLimit = Math.multiplyExact(rounds, 2);
         return memoryRepository.findByConversationId(conversationId)
                 .map(RedisConversationMemory::getRecentMessages)
