@@ -50,6 +50,23 @@
           <div class="page-title">{{ pageTitle }}</div>
           <div class="page-subtitle">Enterprise knowledge base, RAG search, tool calling, and AI Q&A workspace</div>
         </div>
+        <div class="space-switcher">
+          <span class="space-label">知识空间</span>
+          <el-select
+            v-model="selectedSpaceId"
+            size="small"
+            :loading="spaceStore.loading"
+            class="space-select"
+            @change="handleSpaceChange"
+          >
+            <el-option
+              v-for="space in spaceStore.spaces"
+              :key="space.id"
+              :label="space.spaceName"
+              :value="space.id"
+            />
+          </el-select>
+        </div>
       </el-header>
       <el-main class="workspace">
         <RouterView />
@@ -63,10 +80,12 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChatRound, Clock, DataAnalysis, FolderOpened, Setting } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useSpaceStore } from '@/stores/space'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const spaceStore = useSpaceStore()
 
 const titles: Record<string, string> = {
   '/chat': 'Chat',
@@ -81,13 +100,22 @@ const initials = computed(() => {
   const name = authStore.user?.displayName || authStore.user?.username || 'U'
   return name.slice(0, 2).toUpperCase()
 })
+const selectedSpaceId = computed({
+  get: () => spaceStore.currentSpaceId,
+  set: (value: string) => spaceStore.selectSpace(value)
+})
 
 onMounted(() => {
   authStore.loadProfile().catch(() => authStore.logout())
+  spaceStore.loadSpaces()
 })
 
 function handleLogout() {
   authStore.logout()
   router.push({ name: 'login' })
+}
+
+function handleSpaceChange(value: string) {
+  spaceStore.selectSpace(value)
 }
 </script>

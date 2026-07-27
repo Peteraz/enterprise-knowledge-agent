@@ -11,9 +11,17 @@
       <div class="panel-header">
         <div>
           <h2>Recent 7-day trend</h2>
-          <p>Metrics are based on persisted records. Not-yet-connected metrics show 0.</p>
+          <p>{{ dashboardDescription }}</p>
         </div>
-        <el-button :loading="systemStore.loadingMetrics" @click="refresh">Refresh</el-button>
+        <div class="dashboard-actions">
+          <el-button :type="scopeMode === 'SPACE' ? 'primary' : 'default'" @click="setScope('SPACE')">
+            Current space
+          </el-button>
+          <el-button :type="scopeMode === 'GLOBAL' ? 'primary' : 'default'" @click="setScope('GLOBAL')">
+            Global
+          </el-button>
+          <el-button :loading="systemStore.loadingMetrics" @click="refresh">Refresh</el-button>
+        </div>
       </div>
       <div ref="trendChartRef" class="trend-chart"></div>
     </div>
@@ -28,12 +36,22 @@ import { init, use, type EChartsType } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { useSystemStore } from '@/stores/system'
+import { useSpaceStore } from '@/stores/space'
 
 use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 const systemStore = useSystemStore()
+const spaceStore = useSpaceStore()
 const trendChartRef = ref<HTMLElement>()
+const scopeMode = ref<'SPACE' | 'GLOBAL'>('SPACE')
 let chart: EChartsType | null = null
+
+const dashboardDescription = computed(() => {
+  if (scopeMode.value === 'GLOBAL') {
+    return 'Global metrics include documents from all knowledge spaces.'
+  }
+  return `Current space: ${spaceStore.currentSpace.spaceName}. Documents, chunks, and embeddings are scoped; usage metrics are global records.`
+})
 
 const metricCards = computed(() => {
   const metrics = systemStore.metrics
@@ -51,6 +69,7 @@ const metricCards = computed(() => {
 })
 
 onMounted(async () => {
+  await spaceStore.loadSpaces()
   await refresh()
   window.addEventListener('resize', resizeChart)
 })
@@ -66,14 +85,28 @@ watch(
   { deep: true }
 )
 
+watch(
+  () => spaceStore.currentSpaceId,
+  () => {
+    if (scopeMode.value === 'SPACE') {
+      refresh()
+    }
+  }
+)
+
 async function refresh() {
   try {
-    await systemStore.loadDashboard()
+    await systemStore.loadDashboard(scopeMode.value === 'SPACE' ? spaceStore.currentSpaceId : undefined)
     await nextTick()
     renderChart()
   } catch {
     ElMessage.error('Failed to load dashboard')
   }
+}
+
+async function setScope(scope: 'SPACE' | 'GLOBAL') {
+  scopeMode.value = scope
+  await refresh()
 }
 
 function renderChart() {
@@ -152,6 +185,13 @@ function resizeChart() {
   margin-bottom: 12px;
 }
 
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .panel-header h2 {
   margin: 0;
   font-size: 17px;
@@ -181,6 +221,10 @@ function resizeChart() {
   .panel-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .dashboard-actions {
+    justify-content: flex-start;
   }
 }
 </style>

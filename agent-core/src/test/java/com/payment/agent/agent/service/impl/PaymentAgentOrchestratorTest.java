@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
@@ -76,7 +77,7 @@ class PaymentAgentOrchestratorTest {
                 "通知财务充值后重新退款",
                 "重复失败超过 2 次升级"
         ));
-        when(knowledgeToolService.searchKnowledge(any())).thenReturn(new KnowledgeToolResult(
+        when(knowledgeToolService.searchKnowledge(any(), eq(1L))).thenReturn(new KnowledgeToolResult(
                 "refund failure",
                 List.of(new KnowledgeToolResult.KnowledgeHit(
                         11L,
@@ -113,7 +114,7 @@ class PaymentAgentOrchestratorTest {
                 longTermMemoryService
         );
         when(aiChatService.call(contains("intent classifier"))).thenReturn("KNOWLEDGE_QA");
-        when(knowledgeToolService.searchKnowledge(any())).thenReturn(new KnowledgeToolResult("hello", List.of()));
+        when(knowledgeToolService.searchKnowledge(any(), eq(1L))).thenReturn(new KnowledgeToolResult("hello", List.of()));
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
             java.util.function.Consumer<String> onDelta = invocation.getArgument(1);

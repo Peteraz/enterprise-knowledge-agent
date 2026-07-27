@@ -15,5 +15,7 @@ public interface KnowledgeDocumentQueryService {
 
     List<KnowledgeDocumentChunkResponse> listChunks(Long documentId);
 
+    Long getDocumentSpaceId(Long documentId);
+
     void deleteDocument(Long documentId);
 }

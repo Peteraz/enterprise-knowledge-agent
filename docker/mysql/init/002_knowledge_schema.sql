@@ -33,6 +33,22 @@ create table if not exists kb_document (
     key idx_kb_document_hash (content_hash)
 ) engine = InnoDB default charset = utf8mb4 collate = utf8mb4_0900_ai_ci;
 
+create table if not exists kb_space_member (
+    id bigint not null primary key,
+    space_id bigint not null,
+    user_id bigint not null,
+    role varchar(32) not null default 'VIEWER',
+    status tinyint not null default 1,
+    created_time datetime not null default current_timestamp,
+    updated_time datetime not null default current_timestamp on update current_timestamp,
+    created_by bigint null,
+    updated_by bigint null,
+    deleted tinyint not null default 0,
+    unique key uk_kb_space_member_user (space_id, user_id),
+    key idx_kb_space_member_user_status (user_id, status),
+    key idx_kb_space_member_space_status (space_id, status)
+) engine = InnoDB default charset = utf8mb4 collate = utf8mb4_0900_ai_ci;
+
 create table if not exists kb_document_chunk (
     id bigint not null primary key,
     document_id bigint not null,
@@ -53,6 +69,9 @@ create table if not exists kb_document_chunk (
 
 insert into kb_space (id, space_name, description)
 values
-    (1, '支付客服SOP', '支付、退款、渠道错误码处理手册'),
-    (2, '技术支持知识库', '支付技术排障与接口说明')
-on duplicate key update description = values(description);
+    (1, '默认知识库', '系统默认知识空间，用于未选择部门或团队空间时的文档上传与检索。'),
+    (2, '技术支持知识库', '技术支持排障与接口说明')
+on duplicate key update
+    space_name = values(space_name),
+    description = values(description),
+    status = 1;

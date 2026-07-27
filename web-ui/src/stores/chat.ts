@@ -10,6 +10,7 @@ import {
   type ConversationMessage,
   type ConversationSummary
 } from '@/api/conversation'
+import { useSpaceStore } from '@/stores/space'
 
 export interface KnowledgeReference {
   documentId: string
@@ -46,6 +47,7 @@ export const useChatStore = defineStore('chat', () => {
   const isResponding = ref(false)
   const isLoadingSessions = ref(false)
   const currentStage = ref('')
+  const spaceStore = useSpaceStore()
 
   const activeSession = computed(() => sessions.value.find((item) => item.id === activeSessionId.value) || null)
 
@@ -114,8 +116,11 @@ export const useChatStore = defineStore('chat', () => {
     let streamedAnswer = ''
     let hasDelta = false
     try {
+      if (!spaceStore.spaces.length) {
+        await spaceStore.loadSpaces()
+      }
       // Chat 页面优先消费 SSE 接口，阶段事件更新运行状态，delta 事件逐步拼接回答内容。
-      await streamAgentChatApi(text, 1, {
+      await streamAgentChatApi(text, spaceStore.currentSpaceId, {
         onEvent: (event) => {
           handleStreamEvent(event, session.id, assistantMessage.id, startedAt, {
             get hasDelta() {

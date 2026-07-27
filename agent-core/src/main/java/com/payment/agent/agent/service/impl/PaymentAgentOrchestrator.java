@@ -111,7 +111,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         // 将工具观察结果拼回检索关键词，帮助 RAG 从 SOP 中召回更贴近当前问题的处理规则。
         String keyword = buildKnowledgeKeyword(request.message(), order, errorCode);
         state.addStep(AgentStepType.ACTION, "searchKnowledge", "Call searchKnowledge(keyword=" + keyword + ")");
-        KnowledgeToolResult knowledge = knowledgeToolService.searchKnowledge(keyword);
+        KnowledgeToolResult knowledge = knowledgeToolService.searchKnowledge(keyword, request.spaceId());
         state.addStep(AgentStepType.OBSERVATION, "KnowledgeObservation", summarizeHits(knowledge.hits()));
         state.setStatus(AgentRunStatus.RAG_RETRIEVED);
 

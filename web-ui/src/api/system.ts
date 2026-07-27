@@ -6,6 +6,8 @@ export interface TrendPoint {
 }
 
 export interface DashboardMetrics {
+  scope: 'SPACE' | 'GLOBAL'
+  spaceId?: string
   knowledgeBaseCount: number
   documentCount: number
   chunkCount: number
@@ -42,8 +44,10 @@ export interface ConnectionStatus {
   elasticsearch: ServiceStatus
 }
 
-export async function getDashboardMetricsApi() {
-  const response = await http.get<ApiResult<DashboardMetrics>>('/system/dashboard')
+export async function getDashboardMetricsApi(spaceId?: string) {
+  const response = await http.get<ApiResult<DashboardMetrics>>('/system/dashboard', {
+    params: { spaceId }
+  })
   return response.data
 }
 

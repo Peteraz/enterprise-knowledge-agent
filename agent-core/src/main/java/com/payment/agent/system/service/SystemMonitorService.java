@@ -11,7 +11,7 @@ import com.payment.agent.system.api.response.RuntimeSettingsResponse;
  */
 public interface SystemMonitorService {
 
-    DashboardMetricsResponse getDashboardMetrics();
+    DashboardMetricsResponse getDashboardMetrics(Long spaceId);
 
     RuntimeSettingsResponse getRuntimeSettings();
 

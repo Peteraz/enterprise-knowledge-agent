@@ -30,7 +30,13 @@ public class KnowledgeToolServiceImpl implements KnowledgeToolService {
     public KnowledgeToolResult searchKnowledge(
             @ToolParam(description = "Keyword or question for knowledge retrieval") String keyword
     ) {
-        var response = ragService.search(new KnowledgeSearchRequest(keyword, DEFAULT_SPACE_ID, DEFAULT_TOP_K));
+        return searchKnowledge(keyword, DEFAULT_SPACE_ID);
+    }
+
+    @Override
+    public KnowledgeToolResult searchKnowledge(String keyword, Long spaceId) {
+        Long resolvedSpaceId = spaceId == null ? DEFAULT_SPACE_ID : spaceId;
+        var response = ragService.search(new KnowledgeSearchRequest(keyword, resolvedSpaceId, DEFAULT_TOP_K));
         return new KnowledgeToolResult(
                 keyword,
                 response.hits().stream()

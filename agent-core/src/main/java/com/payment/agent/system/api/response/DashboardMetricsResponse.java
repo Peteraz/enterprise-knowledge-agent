@@ -8,6 +8,8 @@ import java.util.List;
  * @description Dashboard metrics response for UI charts and KPI cards.
  */
 public record DashboardMetricsResponse(
+        String scope,
+        String spaceId,
         Long knowledgeBaseCount,
         Long documentCount,
         Long chunkCount,

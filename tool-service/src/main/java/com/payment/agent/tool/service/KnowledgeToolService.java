@@ -10,4 +10,6 @@ import com.payment.agent.tool.domain.model.KnowledgeToolResult;
 public interface KnowledgeToolService {
 
     KnowledgeToolResult searchKnowledge(String keyword);
+
+    KnowledgeToolResult searchKnowledge(String keyword, Long spaceId);
 }

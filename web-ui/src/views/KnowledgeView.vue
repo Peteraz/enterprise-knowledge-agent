@@ -82,15 +82,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 import type { UploadFile } from 'element-plus/es/components/upload/index'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { useKnowledgeStore } from '@/stores/knowledge'
+import { useSpaceStore } from '@/stores/space'
 import type { KnowledgeDocument } from '@/api/knowledge'
 
 const knowledgeStore = useKnowledgeStore()
+const spaceStore = useSpaceStore()
 const dialogVisible = ref(false)
 const chunkDialogVisible = ref(false)
 const selectedFile = ref<File | null>(null)
@@ -99,6 +101,13 @@ const tags = ref('refund,sop,payment')
 onMounted(() => {
   knowledgeStore.loadDocuments().catch(() => ElMessage.error('Failed to load knowledge documents'))
 })
+
+watch(
+  () => spaceStore.currentSpaceId,
+  () => {
+    knowledgeStore.loadDocuments().catch(() => ElMessage.error('Failed to load knowledge documents'))
+  }
+)
 
 function handleFileChange(uploadFile: UploadFile) {
   selectedFile.value = uploadFile.raw || null

@@ -17,10 +17,10 @@ export const useSystemStore = defineStore('system', () => {
   const loadingSettings = ref(false)
   const testingConnections = ref(false)
 
-  async function loadDashboard() {
+  async function loadDashboard(spaceId?: string) {
     loadingMetrics.value = true
     try {
-      const result = await getDashboardMetricsApi()
+      const result = await getDashboardMetricsApi(spaceId)
       metrics.value = result.data
     } finally {
       loadingMetrics.value = false

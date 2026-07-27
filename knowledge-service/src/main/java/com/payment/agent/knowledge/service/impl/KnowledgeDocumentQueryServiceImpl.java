@@ -50,11 +50,7 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
 
     @Override
     public List<KnowledgeDocumentChunkResponse> listChunks(Long documentId) {
-        Objects.requireNonNull(documentId, "documentId is required");
-        KbDocument document = kbDocumentMapper.selectById(documentId);
-        if (document == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "Knowledge document not found: " + documentId);
-        }
+        KbDocument document = getRequiredDocument(documentId);
         return kbDocumentChunkMapper.selectList(new LambdaQueryWrapper<KbDocumentChunk>()
                         .eq(KbDocumentChunk::getDocumentId, documentId)
                         .orderByAsc(KbDocumentChunk::getChunkIndex))
@@ -64,17 +60,27 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
     }
 
     @Override
+    public Long getDocumentSpaceId(Long documentId) {
+        return getRequiredDocument(documentId).getSpaceId();
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteDocument(Long documentId) {
+        KbDocument document = getRequiredDocument(documentId);
+        vectorStoreService.deleteByDocumentId(documentId);
+        kbDocumentChunkMapper.delete(new LambdaQueryWrapper<KbDocumentChunk>()
+                .eq(KbDocumentChunk::getDocumentId, documentId));
+        kbDocumentMapper.deleteById(documentId);
+    }
+
+    private KbDocument getRequiredDocument(Long documentId) {
         Objects.requireNonNull(documentId, "documentId is required");
         KbDocument document = kbDocumentMapper.selectById(documentId);
         if (document == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "Knowledge document not found: " + documentId);
         }
-        vectorStoreService.deleteByDocumentId(documentId);
-        kbDocumentChunkMapper.delete(new LambdaQueryWrapper<KbDocumentChunk>()
-                .eq(KbDocumentChunk::getDocumentId, documentId));
-        kbDocumentMapper.deleteById(documentId);
+        return document;
     }
 
     private KnowledgeDocumentResponse toDocumentResponse(KbDocument document) {

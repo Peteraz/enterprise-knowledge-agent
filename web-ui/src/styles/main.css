@@ -67,9 +67,27 @@ body {
 .topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   height: 72px;
   border-bottom: 1px solid #e5e7eb;
   background: #ffffff;
+}
+
+.space-switcher {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.space-label {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.space-select {
+  width: 180px;
 }
 
 .page-title {
@@ -225,9 +243,21 @@ body {
   }
 
   .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
     height: auto;
     min-height: 64px;
     padding: 12px 16px;
+  }
+
+  .space-switcher {
+    width: 100%;
+  }
+
+  .space-select {
+    flex: 1;
+    width: auto;
   }
 
   .login-card {

@@ -79,14 +79,19 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
     }
 
     @Override
-    public DashboardMetricsResponse getDashboardMetrics() {
-        Long knowledgeBaseCount = kbSpaceMapper.selectCount(new LambdaQueryWrapper<KbSpace>().eq(KbSpace::getStatus, 1));
-        Long documentCount = kbDocumentMapper.selectCount(new LambdaQueryWrapper<KbDocument>());
-        Long chunkCount = kbDocumentChunkMapper.selectCount(new LambdaQueryWrapper<KbDocumentChunk>());
+    public DashboardMetricsResponse getDashboardMetrics(Long spaceId) {
+        boolean scoped = spaceId != null;
+        Long knowledgeBaseCount = scoped ? 1L : kbSpaceMapper.selectCount(new LambdaQueryWrapper<KbSpace>().eq(KbSpace::getStatus, 1));
+        Long documentCount = kbDocumentMapper.selectCount(new LambdaQueryWrapper<KbDocument>()
+                .eq(scoped, KbDocument::getSpaceId, spaceId));
+        Long chunkCount = kbDocumentChunkMapper.selectCount(new LambdaQueryWrapper<KbDocumentChunk>()
+                .eq(scoped, KbDocumentChunk::getSpaceId, spaceId));
         Long messageCount = messageMapper.selectCount(new LambdaQueryWrapper<MessageEntity>());
         Long tokenUsage = sumTokenUsage();
         Long todayRequestCount = countMessagesSince(LocalDate.now().atStartOfDay());
         return new DashboardMetricsResponse(
+                scoped ? "SPACE" : "GLOBAL",
+                scoped ? String.valueOf(spaceId) : null,
                 knowledgeBaseCount,
                 documentCount,
                 chunkCount,

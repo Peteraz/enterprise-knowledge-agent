@@ -31,14 +31,14 @@ export interface AgentChatStreamCallbacks {
   onEvent: (event: AgentStreamEvent) => void
 }
 
-export async function agentChatApi(message: string, spaceId = 1, conversationId?: string) {
+export async function agentChatApi(message: string, spaceId = '1', conversationId?: string) {
   const response = await http.post<ApiResult<AgentChatResponse>>('/agent/chat', { message, spaceId, conversationId })
   return response.data
 }
 
 export async function streamAgentChatApi(
   message: string,
-  spaceId = 1,
+  spaceId = '1',
   callbacks: AgentChatStreamCallbacks,
   conversationId?: string
 ) {

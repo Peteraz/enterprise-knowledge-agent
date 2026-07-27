@@ -14,6 +14,7 @@ import { ElInput } from 'element-plus/es/components/input/index'
 import { ElLoading } from 'element-plus/es/components/loading/index'
 import { ElMenu, ElMenuItem } from 'element-plus/es/components/menu/index'
 import { ElScrollbar } from 'element-plus/es/components/scrollbar/index'
+import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import { ElTable, ElTableColumn } from 'element-plus/es/components/table/index'
 import { ElTag } from 'element-plus/es/components/tag/index'
 import { ElTooltip } from 'element-plus/es/components/tooltip/index'
@@ -44,7 +45,9 @@ const elementComponents = [
   ElMain,
   ElMenu,
   ElMenuItem,
+  ElOption,
   ElScrollbar,
+  ElSelect,
   ElTable,
   ElTableColumn,
   ElTag,

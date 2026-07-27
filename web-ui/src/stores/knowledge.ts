@@ -8,6 +8,7 @@ import {
   type KnowledgeChunk,
   type KnowledgeDocument
 } from '@/api/knowledge'
+import { useSpaceStore } from '@/stores/space'
 
 export const useKnowledgeStore = defineStore('knowledge', () => {
   const documents = ref<KnowledgeDocument[]>([])
@@ -15,11 +16,13 @@ export const useKnowledgeStore = defineStore('knowledge', () => {
   const loading = ref(false)
   const uploading = ref(false)
   const uploadStep = ref('')
+  const spaceStore = useSpaceStore()
 
   async function loadDocuments() {
     loading.value = true
     try {
-      const result = await listKnowledgeDocumentsApi(1)
+      await ensureSpaceLoaded()
+      const result = await listKnowledgeDocumentsApi(spaceStore.currentSpaceId)
       documents.value = result.data
     } finally {
       loading.value = false
@@ -33,7 +36,8 @@ export const useKnowledgeStore = defineStore('knowledge', () => {
       await runUploadStep('Chunking...')
       await runUploadStep('Embedding...')
       await runUploadStep('Writing to ES...')
-      await uploadKnowledgeApi(file, 1, tags)
+      await ensureSpaceLoaded()
+      await uploadKnowledgeApi(file, spaceStore.currentSpaceId, tags)
       uploadStep.value = 'Completed'
       await loadDocuments()
     } finally {
@@ -57,6 +61,12 @@ export const useKnowledgeStore = defineStore('knowledge', () => {
   async function runUploadStep(label: string) {
     uploadStep.value = label
     await new Promise((resolve) => window.setTimeout(resolve, 260))
+  }
+
+  async function ensureSpaceLoaded() {
+    if (!spaceStore.spaces.length) {
+      await spaceStore.loadSpaces()
+    }
   }
 
   return {

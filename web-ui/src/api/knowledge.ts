@@ -26,9 +26,23 @@ export interface KnowledgeChunk {
   createdTime: string
 }
 
-export async function uploadKnowledgeApi(file: File, spaceId: number, tags: string) {
+export interface KnowledgeSpace {
+  id: string
+  spaceName: string
+  description: string
+  status: number
+  createdTime: string
+  updatedTime: string
+}
+
+export async function listKnowledgeSpacesApi() {
+  const response = await http.get<ApiResult<KnowledgeSpace[]>>('/knowledge/spaces')
+  return response.data
+}
+
+export async function uploadKnowledgeApi(file: File, spaceId: string, tags: string) {
   const formData = new FormData()
-  formData.append('spaceId', String(spaceId))
+  formData.append('spaceId', spaceId)
   formData.append('tags', tags)
   formData.append('file', file)
   const response = await http.post<ApiResult<unknown>>('/knowledge/upload', formData, {
@@ -38,7 +52,7 @@ export async function uploadKnowledgeApi(file: File, spaceId: number, tags: stri
   return response.data
 }
 
-export async function listKnowledgeDocumentsApi(spaceId?: number) {
+export async function listKnowledgeDocumentsApi(spaceId?: string) {
   const response = await http.get<ApiResult<KnowledgeDocument[]>>('/knowledge/documents', {
     params: { spaceId }
   })
