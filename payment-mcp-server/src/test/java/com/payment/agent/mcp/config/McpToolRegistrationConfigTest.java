@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import com.payment.agent.rag.service.RagService;
+import com.payment.agent.tool.mapper.ToolErrorCodeMapper;
+import com.payment.agent.tool.mapper.ToolOrderMapper;
 import com.payment.agent.tool.service.impl.KnowledgeToolServiceImpl;
 import com.payment.agent.tool.service.impl.PaymentToolServiceImpl;
 import java.util.Arrays;
@@ -23,7 +25,7 @@ class McpToolRegistrationConfigTest {
         McpToolRegistrationConfig config = new McpToolRegistrationConfig();
 
         var provider = config.paymentToolCallbackProvider(
-                new PaymentToolServiceImpl(),
+                new PaymentToolServiceImpl(mock(ToolOrderMapper.class), mock(ToolErrorCodeMapper.class)),
                 new KnowledgeToolServiceImpl(mock(RagService.class))
         );
 

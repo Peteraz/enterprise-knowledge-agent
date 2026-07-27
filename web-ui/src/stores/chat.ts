@@ -1,6 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { streamAgentChatApi, type AgentStep, type AgentStreamEvent } from '@/api/agent'
+import {
+  createConversationApi,
+  deleteConversationApi,
+  getConversationApi,
+  listConversationsApi,
+  type ConversationDetail,
+  type ConversationMessage,
+  type ConversationSummary
+} from '@/api/conversation'
 
 export interface KnowledgeReference {
   documentId: string
@@ -35,36 +44,45 @@ export const useChatStore = defineStore('chat', () => {
   const sessions = ref<ChatSession[]>(loadSessions())
   const activeSessionId = ref(sessions.value[0]?.id || '')
   const isResponding = ref(false)
+  const isLoadingSessions = ref(false)
   const currentStage = ref('')
 
   const activeSession = computed(() => sessions.value.find((item) => item.id === activeSessionId.value) || null)
 
-  function createSession() {
-    const now = new Date().toISOString()
-    const session: ChatSession = {
-      id: crypto.randomUUID(),
-      title: 'New chat',
-      messages: [],
-      createdAt: now,
-      updatedAt: now
+  async function loadConversations(keyword?: string) {
+    isLoadingSessions.value = true
+    try {
+      const result = await listConversationsApi(keyword)
+      const details = await Promise.all(result.data.map((conversation) => getConversationApi(conversation.id)))
+      sessions.value = details.map((detail) => toChatSession(detail.data))
+      if (!activeSessionId.value || !sessions.value.some((session) => session.id === activeSessionId.value)) {
+        activeSessionId.value = sessions.value[0]?.id || ''
+      }
+      persist()
+    } finally {
+      isLoadingSessions.value = false
     }
+  }
+
+  async function createSession() {
+    const result = await createConversationApi('New chat')
+    const session = toEmptySession(result.data)
     sessions.value.unshift(session)
     activeSessionId.value = session.id
     persist()
+    return session.id
   }
 
-  function selectSession(id: string) {
+  async function selectSession(id: string) {
     activeSessionId.value = id
+    await loadConversationDetail(id)
   }
 
-  function deleteSession(id: string) {
+  async function deleteSession(id: string) {
+    await deleteConversationApi(id)
     sessions.value = sessions.value.filter((item) => item.id !== id)
     if (activeSessionId.value === id) {
       activeSessionId.value = sessions.value[0]?.id || ''
-    }
-    if (!activeSessionId.value) {
-      createSession()
-      return
     }
     persist()
   }
@@ -74,8 +92,8 @@ export const useChatStore = defineStore('chat', () => {
     if (!text || isResponding.value) {
       return
     }
-    if (!activeSession.value) {
-      createSession()
+    if (!activeSession.value || !isBackendSessionId(activeSession.value.id)) {
+      await createSession()
     }
     const session = activeSession.value
     if (!session) {
@@ -114,7 +132,7 @@ export const useChatStore = defineStore('chat', () => {
             }
           })
         }
-      })
+      }, session.id)
     } catch (error) {
       patchMessage(session.id, assistantMessage.id, {
         status: 'ERROR',
@@ -132,8 +150,18 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  if (sessions.value.length === 0) {
-    createSession()
+  void loadConversations().catch(() => undefined)
+
+  async function loadConversationDetail(id: string) {
+    const result = await getConversationApi(id)
+    const session = toChatSession(result.data)
+    const index = sessions.value.findIndex((item) => item.id === id)
+    if (index >= 0) {
+      sessions.value = sessions.value.map((item) => (item.id === id ? session : item))
+    } else {
+      sessions.value.unshift(session)
+    }
+    persist()
   }
 
   function appendMessage(sessionId: string, message: ChatMessage) {
@@ -229,7 +257,9 @@ export const useChatStore = defineStore('chat', () => {
     activeSessionId,
     activeSession,
     isResponding,
+    isLoadingSessions,
     currentStage,
+    loadConversations,
     createSession,
     selectSession,
     deleteSession,
@@ -258,6 +288,38 @@ function loadSessions(): ChatSession[] {
     localStorage.removeItem(STORAGE_KEY)
     return []
   }
+}
+
+function toEmptySession(conversation: ConversationSummary): ChatSession {
+  return {
+    id: conversation.id,
+    title: conversation.title,
+    messages: [],
+    createdAt: conversation.createdTime,
+    updatedAt: conversation.updatedTime
+  }
+}
+
+function toChatSession(detail: ConversationDetail): ChatSession {
+  return {
+    ...toEmptySession(detail.conversation),
+    messages: detail.messages.map(toChatMessage)
+  }
+}
+
+function toChatMessage(message: ConversationMessage): ChatMessage {
+  const role = message.role === 'ASSISTANT' ? 'assistant' : 'user'
+  return {
+    id: message.id,
+    role,
+    content: message.content,
+    displayContent: message.content,
+    createdAt: message.createdTime
+  }
+}
+
+function isBackendSessionId(id: string) {
+  return /^\d+$/.test(id)
 }
 
 function extractReferences(steps: AgentStep[] = []): KnowledgeReference[] {

@@ -10,6 +10,7 @@ import com.payment.agent.knowledge.domain.entity.KbDocumentChunk;
 import com.payment.agent.knowledge.mapper.KbDocumentChunkMapper;
 import com.payment.agent.knowledge.mapper.KbDocumentMapper;
 import com.payment.agent.knowledge.service.KnowledgeDocumentQueryService;
+import com.payment.agent.rag.service.VectorStoreService;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
@@ -25,13 +26,16 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
 
     private final KbDocumentMapper kbDocumentMapper;
     private final KbDocumentChunkMapper kbDocumentChunkMapper;
+    private final VectorStoreService vectorStoreService;
 
     public KnowledgeDocumentQueryServiceImpl(
             KbDocumentMapper kbDocumentMapper,
-            KbDocumentChunkMapper kbDocumentChunkMapper
+            KbDocumentChunkMapper kbDocumentChunkMapper,
+            VectorStoreService vectorStoreService
     ) {
         this.kbDocumentMapper = kbDocumentMapper;
         this.kbDocumentChunkMapper = kbDocumentChunkMapper;
+        this.vectorStoreService = vectorStoreService;
     }
 
     @Override
@@ -67,6 +71,7 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
         if (document == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "Knowledge document not found: " + documentId);
         }
+        vectorStoreService.deleteByDocumentId(documentId);
         kbDocumentChunkMapper.delete(new LambdaQueryWrapper<KbDocumentChunk>()
                 .eq(KbDocumentChunk::getDocumentId, documentId));
         kbDocumentMapper.deleteById(documentId);

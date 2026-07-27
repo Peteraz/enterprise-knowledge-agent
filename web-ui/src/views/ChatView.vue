@@ -7,7 +7,9 @@
           v-if="!chatStore.activeSession?.messages.length"
           description="Start an enterprise knowledge, order troubleshooting, or support conversation."
         >
-          <el-button type="primary" @click="chatStore.createSession">New Chat</el-button>
+          <el-button type="primary" :loading="chatStore.isLoadingSessions" @click="chatStore.createSession">
+            New Chat
+          </el-button>
         </el-empty>
         <ChatMessage v-for="message in chatStore.activeSession?.messages" :key="message.id" :message="message" />
         <div v-if="chatStore.currentStage" class="stage">

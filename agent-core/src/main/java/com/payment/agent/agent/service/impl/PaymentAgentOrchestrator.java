@@ -8,15 +8,23 @@ import com.payment.agent.agent.domain.model.AgentContext;
 import com.payment.agent.agent.domain.model.AgentRunState;
 import com.payment.agent.agent.repository.AgentStateRepository;
 import com.payment.agent.agent.service.AgentOrchestrator;
+import com.payment.agent.common.ai.AiChatService;
+import com.payment.agent.memory.dto.MemoryMessageDto;
+import com.payment.agent.memory.service.LongTermMemoryService;
+import com.payment.agent.memory.service.MemoryService;
 import com.payment.agent.tool.domain.model.ErrorCodeToolResult;
 import com.payment.agent.tool.domain.model.KnowledgeToolResult;
 import com.payment.agent.tool.domain.model.OrderToolResult;
 import com.payment.agent.tool.service.KnowledgeToolService;
 import com.payment.agent.tool.service.PaymentToolService;
+import com.payment.agent.user.domain.model.AuthenticatedUser;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -30,29 +38,47 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
     private static final Pattern ORDER_NO_PATTERN = Pattern.compile("(?:order|订单)[^0-9]*([0-9]{4,32})", Pattern.CASE_INSENSITIVE);
 
-    private final ChatModel chatModel;
+    private final AiChatService aiChatService;
     private final PaymentToolService paymentToolService;
     private final KnowledgeToolService knowledgeToolService;
     private final AgentStateRepository agentStateRepository;
+    private final MemoryService memoryService;
+    private final LongTermMemoryService longTermMemoryService;
 
     public PaymentAgentOrchestrator(
-            ChatModel chatModel,
+            AiChatService aiChatService,
             PaymentToolService paymentToolService,
             KnowledgeToolService knowledgeToolService,
-            AgentStateRepository agentStateRepository
+            AgentStateRepository agentStateRepository,
+            MemoryService memoryService,
+            LongTermMemoryService longTermMemoryService
     ) {
-        this.chatModel = chatModel;
+        this.aiChatService = aiChatService;
         this.paymentToolService = paymentToolService;
         this.knowledgeToolService = knowledgeToolService;
         this.agentStateRepository = agentStateRepository;
+        this.memoryService = memoryService;
+        this.longTermMemoryService = longTermMemoryService;
     }
 
     @Override
     public AgentChatResponse run(AgentChatRequest request) {
+        return execute(request, null);
+    }
+
+    @Override
+    public AgentChatResponse stream(AgentChatRequest request, Consumer<String> onDelta) {
+        return execute(request, onDelta);
+    }
+
+    private AgentChatResponse execute(AgentChatRequest request, Consumer<String> onDelta) {
         // 每次请求都生成一份运行状态，前端可以据此展示 Agent 的思考、行动和观察过程。
         AgentRunState state = new AgentRunState(request.message(), request.spaceId());
         agentStateRepository.save(state);
         state.addStep(AgentStepType.THOUGHT, "START", "Create an Agent run and start intent recognition.");
+        Optional<Long> currentUserId = currentUserId();
+        List<MemoryMessageDto> recentContext = loadRecentContext(request, currentUserId);
+        persistUserMessage(request, currentUserId);
 
         String intent = recognizeIntent(request.message());
         state.setIntent(intent);
@@ -92,11 +118,12 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         AgentContext context = new AgentContext(orderNo, order, errorCode, knowledge.hits());
         state.addStep(AgentStepType.THOUGHT, "FinalReasoning", "Synthesize tool observations and SOP evidence.");
         // 最终回答只基于工具观察和知识库证据生成，避免模型脱离企业数据自由发挥。
-        String answer = summarize(request.message(), intent, context);
+        String answer = summarize(request.message(), intent, context, recentContext, onDelta);
         state.setAnswer(answer);
         state.setStatus(AgentRunStatus.COMPLETED);
         state.addStep(AgentStepType.OBSERVATION, "FinalAnswer", answer);
         agentStateRepository.save(state);
+        persistAssistantMessage(request, currentUserId, answer);
 
         return new AgentChatResponse(
                 state.getRunId(),
@@ -119,7 +146,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
                 User message:
                 %s
                 """.formatted(message);
-        String intent = chatModel.call(prompt);
+        String intent = aiChatService.call(prompt);
         if (!StringUtils.hasText(intent)) {
             return fallbackIntent(message);
         }
@@ -165,11 +192,20 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         return keyword.toString();
     }
 
-    private String summarize(String message, String intent, AgentContext context) {
+    private String summarize(
+            String message,
+            String intent,
+            AgentContext context,
+            List<MemoryMessageDto> recentContext,
+            Consumer<String> onDelta
+    ) {
         String prompt = """
                 You are AI Enterprise Knowledge Hub Assistant for internal customer support, operations,
                 product, technical support and developer teams.
                 Generate the final answer based only on the ReAct observations below.
+
+                Recent conversation context:
+                %s
 
                 User message:
                 %s
@@ -193,13 +229,77 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
                 4. Escalation rule
                 5. Referenced chunk_id
                 """.formatted(
+                formatRecentContext(recentContext),
                 message,
                 intent,
                 context.order(),
                 context.errorCode(),
                 summarizeHits(context.sopReferences())
         );
-        return chatModel.call(prompt);
+        if (onDelta == null) {
+            return aiChatService.call(prompt);
+        }
+        return aiChatService.stream(prompt, onDelta);
+    }
+
+    private List<MemoryMessageDto> loadRecentContext(AgentChatRequest request, Optional<Long> currentUserId) {
+        if (currentUserId.isEmpty() || request.conversationId() == null) {
+            return List.of();
+        }
+        longTermMemoryService.getConversation(currentUserId.get(), request.conversationId());
+        return memoryService.getRecentContext(String.valueOf(request.conversationId()), 5);
+    }
+
+    private void persistUserMessage(AgentChatRequest request, Optional<Long> currentUserId) {
+        if (currentUserId.isEmpty() || request.conversationId() == null) {
+            return;
+        }
+        Long userId = currentUserId.get();
+        Long spaceId = normalizeSpaceId(request.spaceId());
+        String conversationId = String.valueOf(request.conversationId());
+        longTermMemoryService.saveUserMessage(request.conversationId(), request.message(), estimateTokenCount(request.message()));
+        memoryService.saveUserMessage(userId, spaceId, conversationId, request.message());
+    }
+
+    private void persistAssistantMessage(AgentChatRequest request, Optional<Long> currentUserId, String answer) {
+        if (currentUserId.isEmpty() || request.conversationId() == null || !StringUtils.hasText(answer)) {
+            return;
+        }
+        Long userId = currentUserId.get();
+        Long spaceId = normalizeSpaceId(request.spaceId());
+        String conversationId = String.valueOf(request.conversationId());
+        longTermMemoryService.saveAssistantMessage(request.conversationId(), answer, estimateTokenCount(answer));
+        memoryService.saveAssistantMessage(userId, spaceId, conversationId, answer);
+    }
+
+    private Optional<Long> currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
+            return Optional.empty();
+        }
+        return Optional.of(user.userId());
+    }
+
+    private Long normalizeSpaceId(Long spaceId) {
+        return spaceId == null ? 1L : spaceId;
+    }
+
+    private int estimateTokenCount(String content) {
+        return StringUtils.hasText(content) ? Math.max(1, content.length() / 2) : 0;
+    }
+
+    private String formatRecentContext(List<MemoryMessageDto> recentContext) {
+        if (recentContext == null || recentContext.isEmpty()) {
+            return "No previous messages.";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (MemoryMessageDto message : recentContext) {
+            builder.append(message.role())
+                    .append(": ")
+                    .append(message.content())
+                    .append('\n');
+        }
+        return builder.toString();
     }
 
     private String summarizeHits(List<KnowledgeToolResult.KnowledgeHit> hits) {

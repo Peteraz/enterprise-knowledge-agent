@@ -1,25 +1,52 @@
 <template>
   <aside class="chat-sidebar">
-    <el-button type="primary" class="new-button" @click="chatStore.createSession">New Chat</el-button>
-    <div class="session-list">
+    <el-button type="primary" class="new-button" :loading="chatStore.isLoadingSessions" @click="handleCreateSession">
+      New Chat
+    </el-button>
+    <div v-loading="chatStore.isLoadingSessions" class="session-list">
       <div
         v-for="session in chatStore.sessions"
         :key="session.id"
         class="session-item"
         :class="{ active: session.id === chatStore.activeSessionId }"
-        @click="chatStore.selectSession(session.id)"
+        @click="handleSelectSession(session.id)"
       >
         <div class="session-title">{{ session.title }}</div>
-        <el-button text size="small" @click.stop="chatStore.deleteSession(session.id)">Delete</el-button>
+        <el-button text size="small" @click.stop="handleDeleteSession(session.id)">Delete</el-button>
       </div>
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { useChatStore } from '@/stores/chat'
 
 const chatStore = useChatStore()
+
+async function handleCreateSession() {
+  try {
+    await chatStore.createSession()
+  } catch {
+    ElMessage.error('Failed to create chat session')
+  }
+}
+
+async function handleSelectSession(id: string) {
+  try {
+    await chatStore.selectSession(id)
+  } catch {
+    ElMessage.error('Failed to load chat session')
+  }
+}
+
+async function handleDeleteSession(id: string) {
+  try {
+    await chatStore.deleteSession(id)
+  } catch {
+    ElMessage.error('Failed to delete chat session')
+  }
+}
 </script>
 
 <style scoped>

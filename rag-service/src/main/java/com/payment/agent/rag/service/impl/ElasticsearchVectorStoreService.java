@@ -89,6 +89,26 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
     }
 
     @Override
+    public void deleteByDocumentId(Long documentId) {
+        if (documentId == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "documentId is required");
+        }
+        ensureIndex();
+        Map<String, Object> payload = Map.of(
+                "query",
+                Map.of("term", Map.of("document_id", String.valueOf(documentId)))
+        );
+        try {
+            Request request = new Request("POST", "/" + ragProperties.getIndexName() + "/_delete_by_query");
+            request.addParameter("refresh", "true");
+            request.setEntity(jsonEntity(payload));
+            restClient.performRequest(request);
+        } catch (IOException exception) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Delete knowledge vectors failed");
+        }
+    }
+
+    @Override
     public List<RagSearchResult> search(String query, Long spaceId, int topK) {
         ensureIndex();
         float[] queryVector = embeddingService.embed(query);

@@ -3,12 +3,12 @@
     <div class="history-toolbar">
       <div>
         <h2>History</h2>
-        <p>View local chat sessions, search messages, delete sessions, or continue a conversation.</p>
+        <p>View persisted conversations, search messages, delete sessions, or continue a conversation.</p>
       </div>
       <el-input v-model="keyword" class="search-input" clearable placeholder="Search sessions or messages" />
     </div>
 
-    <el-table :data="filteredSessions" class="history-table">
+    <el-table v-loading="chatStore.isLoadingSessions" :data="filteredSessions" class="history-table">
       <el-table-column prop="title" label="Session" min-width="220" />
       <el-table-column label="Messages" width="100">
         <template #default="{ row }">{{ row.messages.length }}</template>
@@ -67,8 +67,8 @@ function summarizeMessage(session: ChatSession) {
   return `${text.slice(0, 120)}...`
 }
 
-function continueChat(id: string) {
-  chatStore.selectSession(id)
+async function continueChat(id: string) {
+  await chatStore.selectSession(id)
   router.push('/chat')
 }
 
@@ -78,7 +78,7 @@ async function deleteSession(id: string) {
     confirmButtonText: 'Delete',
     cancelButtonText: 'Cancel'
   })
-  chatStore.deleteSession(id)
+  await chatStore.deleteSession(id)
 }
 </script>
 

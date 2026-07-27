@@ -23,6 +23,7 @@ import org.springframework.util.StringUtils;
 public class RedisMemoryServiceImpl implements MemoryService {
 
     private static final String USER_ROLE = "USER";
+    private static final String ASSISTANT_ROLE = "ASSISTANT";
     private static final int DEFAULT_MAX_MESSAGES = 20;
 
     private final RedisConversationMemoryRepository memoryRepository;
@@ -41,7 +42,16 @@ public class RedisMemoryServiceImpl implements MemoryService {
 
     @Override
     public void saveUserMessage(Long userId, Long spaceId, String conversationId, String content) {
-        validateUserMessage(userId, conversationId, content);
+        saveMessage(userId, spaceId, conversationId, USER_ROLE, content);
+    }
+
+    @Override
+    public void saveAssistantMessage(Long userId, Long spaceId, String conversationId, String content) {
+        saveMessage(userId, spaceId, conversationId, ASSISTANT_ROLE, content);
+    }
+
+    private void saveMessage(Long userId, Long spaceId, String conversationId, String role, String content) {
+        validateMessage(userId, conversationId, content);
         // Redis 只维护活跃会话的最近消息；完整历史由 MySQL 长期记忆负责保存。
         RedisConversationMemory memory = memoryRepository.findByConversationId(conversationId)
                 .orElseGet(() -> new RedisConversationMemory(
@@ -54,7 +64,7 @@ public class RedisMemoryServiceImpl implements MemoryService {
                 ));
 
         List<MemoryMessageDto> messages = new ArrayList<>(memory.getRecentMessages());
-        messages.add(new MemoryMessageDto(USER_ROLE, content, OffsetDateTime.now().toString()));
+        messages.add(new MemoryMessageDto(role, content, OffsetDateTime.now().toString()));
         memory.setUserId(userId);
         memory.setSpaceId(spaceId);
         memory.setRecentMessages(trimMessages(messages));
@@ -94,7 +104,7 @@ public class RedisMemoryServiceImpl implements MemoryService {
         return memoryRepository.findActiveConversationId(userId);
     }
 
-    private void validateUserMessage(Long userId, String conversationId, String content) {
+    private void validateMessage(Long userId, String conversationId, String content) {
         Objects.requireNonNull(userId, "userId is required");
         if (!StringUtils.hasText(conversationId)) {
             throw new IllegalArgumentException("conversationId is required");

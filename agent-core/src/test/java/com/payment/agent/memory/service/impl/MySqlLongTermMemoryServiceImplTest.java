@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.payment.agent.common.exception.BusinessException;
+import com.payment.agent.memory.entity.ConversationEntity;
 import com.payment.agent.memory.entity.MessageEntity;
 import com.payment.agent.memory.mapper.ConversationMapper;
 import com.payment.agent.memory.mapper.MessageMapper;
@@ -39,7 +41,7 @@ class MySqlLongTermMemoryServiceImplTest {
 
         memoryService.createConversation(1001L, "Refund support");
 
-        var captor = ArgumentCaptor.forClass(com.payment.agent.memory.entity.ConversationEntity.class);
+        var captor = ArgumentCaptor.forClass(ConversationEntity.class);
         verify(conversationMapper).insert(captor.capture());
         assertEquals(1001L, captor.getValue().getUserId());
         assertEquals("Refund support", captor.getValue().getTitle());
@@ -102,5 +104,56 @@ class MySqlLongTermMemoryServiceImplTest {
         );
 
         assertThrows(IllegalArgumentException.class, () -> memoryService.saveUserMessage(2001L, " ", 0));
+    }
+
+    @Test
+    void listConversationsShouldReturnUserActiveConversations() {
+        MySqlLongTermMemoryServiceImpl memoryService = new MySqlLongTermMemoryServiceImpl(
+                conversationMapper,
+                messageMapper
+        );
+        ConversationEntity conversation = new ConversationEntity();
+        conversation.setId(2001L);
+        conversation.setUserId(1001L);
+        when(conversationMapper.selectList(any())).thenReturn(List.of(conversation));
+
+        List<ConversationEntity> conversations = memoryService.listConversations(1001L, "refund");
+
+        assertEquals(1, conversations.size());
+        assertEquals(2001L, conversations.get(0).getId());
+    }
+
+    @Test
+    void getConversationShouldRejectOtherUserConversation() {
+        MySqlLongTermMemoryServiceImpl memoryService = new MySqlLongTermMemoryServiceImpl(
+                conversationMapper,
+                messageMapper
+        );
+        ConversationEntity conversation = new ConversationEntity();
+        conversation.setId(2001L);
+        conversation.setUserId(9999L);
+        conversation.setStatus(1);
+        when(conversationMapper.selectById(2001L)).thenReturn(conversation);
+
+        assertThrows(BusinessException.class, () -> memoryService.getConversation(1001L, 2001L));
+    }
+
+    @Test
+    void deleteConversationShouldArchiveConversation() {
+        MySqlLongTermMemoryServiceImpl memoryService = new MySqlLongTermMemoryServiceImpl(
+                conversationMapper,
+                messageMapper
+        );
+        ConversationEntity conversation = new ConversationEntity();
+        conversation.setId(2001L);
+        conversation.setUserId(1001L);
+        conversation.setStatus(1);
+        when(conversationMapper.selectById(2001L)).thenReturn(conversation);
+
+        memoryService.deleteConversation(1001L, 2001L);
+
+        var captor = ArgumentCaptor.forClass(ConversationEntity.class);
+        verify(conversationMapper).updateById(captor.capture());
+        assertEquals(2, captor.getValue().getStatus());
     }
 }

@@ -15,5 +15,7 @@ public interface VectorStoreService {
 
     void upsert(List<VectorDocument> documents);
 
+    void deleteByDocumentId(Long documentId);
+
     List<RagSearchResult> search(String query, Long spaceId, int topK);
 }

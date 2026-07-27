@@ -90,4 +90,17 @@ class RedisMemoryServiceImplTest {
 
         verify(memoryRepository).save(any(RedisConversationMemory.class), eq(Duration.ofHours(24)));
     }
+
+    @Test
+    void saveAssistantMessageShouldAppendAssistantRole() {
+        RedisMemoryServiceImpl memoryService = new RedisMemoryServiceImpl(memoryRepository, Duration.ofHours(24), 20);
+        when(memoryRepository.findByConversationId("conv-1")).thenReturn(Optional.empty());
+
+        memoryService.saveAssistantMessage(1001L, 1L, "conv-1", "answer");
+
+        ArgumentCaptor<RedisConversationMemory> memoryCaptor = ArgumentCaptor.forClass(RedisConversationMemory.class);
+        verify(memoryRepository).save(memoryCaptor.capture(), eq(Duration.ofHours(24)));
+        assertEquals("ASSISTANT", memoryCaptor.getValue().getRecentMessages().get(0).role());
+        assertEquals("answer", memoryCaptor.getValue().getRecentMessages().get(0).content());
+    }
 }

@@ -2,6 +2,7 @@ package com.payment.agent.agent.service;
 
 import com.payment.agent.agent.api.request.AgentChatRequest;
 import com.payment.agent.agent.api.response.AgentChatResponse;
+import java.util.function.Consumer;
 
 /**
  * @author Payment Agent Team
@@ -11,4 +12,6 @@ import com.payment.agent.agent.api.response.AgentChatResponse;
 public interface AgentOrchestrator {
 
     AgentChatResponse run(AgentChatRequest request);
+
+    AgentChatResponse stream(AgentChatRequest request, Consumer<String> onDelta);
 }

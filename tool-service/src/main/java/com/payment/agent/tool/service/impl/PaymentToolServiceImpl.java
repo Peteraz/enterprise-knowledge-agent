@@ -1,7 +1,12 @@
 package com.payment.agent.tool.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.payment.agent.tool.domain.entity.ToolErrorCodeEntity;
+import com.payment.agent.tool.domain.entity.ToolOrderEntity;
 import com.payment.agent.tool.domain.model.ErrorCodeToolResult;
 import com.payment.agent.tool.domain.model.OrderToolResult;
+import com.payment.agent.tool.mapper.ToolErrorCodeMapper;
+import com.payment.agent.tool.mapper.ToolOrderMapper;
 import com.payment.agent.tool.service.PaymentToolService;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -15,30 +20,44 @@ import org.springframework.stereotype.Service;
 @Service
 public class PaymentToolServiceImpl implements PaymentToolService {
 
+    private static final int ENABLED_STATUS = 1;
+
+    private final ToolOrderMapper toolOrderMapper;
+    private final ToolErrorCodeMapper toolErrorCodeMapper;
+
+    public PaymentToolServiceImpl(ToolOrderMapper toolOrderMapper, ToolErrorCodeMapper toolErrorCodeMapper) {
+        this.toolOrderMapper = toolOrderMapper;
+        this.toolErrorCodeMapper = toolErrorCodeMapper;
+    }
+
     @Override
     @Tool(name = "queryOrder", description = "Query order status, payment channel and refund status by order number.")
     public OrderToolResult queryOrder(
             @ToolParam(description = "Payment order number, for example 10086") String orderNo
     ) {
-        if ("10086".equals(orderNo)) {
+        ToolOrderEntity order = toolOrderMapper.selectOne(new QueryWrapper<ToolOrderEntity>()
+                .eq("order_no", orderNo)
+                .eq("status", ENABLED_STATUS)
+                .last("limit 1"));
+        if (order == null) {
             return new OrderToolResult(
-                    "10086",
-                    "PAID",
-                    "ALIPAY",
-                    "FAILED",
-                    "BALANCE_NOT_ENOUGH",
-                    "RF202607260001",
-                    19900L
+                    orderNo,
+                    "NOT_FOUND",
+                    "-",
+                    "UNKNOWN",
+                    "ORDER_NOT_FOUND",
+                    "-",
+                    0L
             );
         }
         return new OrderToolResult(
-                orderNo,
-                "PAID",
-                "WECHAT_PAY",
-                "FAILED",
-                "RISK_REJECTED",
-                "RF-MOCK-" + orderNo,
-                9900L
+                order.getOrderNo(),
+                order.getOrderStatus(),
+                order.getPaymentChannel(),
+                order.getRefundStatus(),
+                order.getErrorCode(),
+                order.getRefundNo(),
+                order.getAmountFen()
         );
     }
 
@@ -47,28 +66,25 @@ public class PaymentToolServiceImpl implements PaymentToolService {
     public ErrorCodeToolResult queryErrorCode(
             @ToolParam(description = "Payment channel error code") String code
     ) {
-        return switch (code) {
-            case "BALANCE_NOT_ENOUGH" -> new ErrorCodeToolResult(
+        ToolErrorCodeEntity errorCode = toolErrorCodeMapper.selectOne(new QueryWrapper<ToolErrorCodeEntity>()
+                .eq("error_code", code)
+                .eq("status", ENABLED_STATUS)
+                .last("limit 1"));
+        if (errorCode == null) {
+            return new ErrorCodeToolResult(
                     code,
-                    "Merchant channel balance is insufficient and the channel rejected the refund.",
-                    "The payment channel account does not have enough balance for original-route refund.",
-                    "Ask finance to recharge the channel account, then retry the refund.",
-                    "Escalate to finance and developer support if the same order fails more than twice or amount exceeds 5000 CNY."
-            );
-            case "RISK_REJECTED" -> new ErrorCodeToolResult(
-                    code,
-                    "The payment channel risk-control system rejected the refund.",
-                    "The refund request matched channel-side risk-control rules.",
-                    "Create a developer support ticket and check channel risk-control details; use manual refund if needed.",
-                    "Escalate to developer support for complaints or high-value orders."
-            );
-            default -> new ErrorCodeToolResult(
-                    code,
-                    "Unknown payment channel error code.",
-                    "The local payment error-code dictionary has no matching rule.",
-                    "Keep order number, refund number, channel and error code, then submit to developer support.",
+                    "Unknown error code.",
+                    "The enterprise error-code dictionary has no matching active rule.",
+                    "Keep the original request, order number and error code, then submit to developer support.",
                     "Unknown error codes must be escalated to developer support."
             );
-        };
+        }
+        return new ErrorCodeToolResult(
+                errorCode.getErrorCode(),
+                errorCode.getDescription(),
+                errorCode.getReason(),
+                errorCode.getSuggestion(),
+                errorCode.getEscalationPolicy()
+        );
     }
 }

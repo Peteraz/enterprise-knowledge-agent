@@ -31,6 +31,14 @@ spring:
           completion: false
 
 payment-agent:
+  ai:
+    provider: ${PAYMENT_AI_PROVIDER:spring-ai}
+    langchain4j:
+      api-key: ${LANGCHAIN4J_API_KEY:${OPENAI_API_KEY:dummy-key}}
+      base-url: ${LANGCHAIN4J_BASE_URL:${OPENAI_BASE_URL:https://api.openai.com/v1}}
+      chat-model: ${LANGCHAIN4J_CHAT_MODEL:${OPENAI_CHAT_MODEL:gpt-4o-mini}}
+      embedding-model: ${LANGCHAIN4J_EMBEDDING_MODEL:${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}}
+      temperature: ${LANGCHAIN4J_TEMPERATURE:0.7}
   rag:
     index-name: ${RAG_INDEX_NAME:kb_document_chunk_index}
     embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}

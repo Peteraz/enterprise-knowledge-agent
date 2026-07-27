@@ -4,22 +4,26 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 import com.payment.agent.agent.api.request.AgentChatRequest;
 import com.payment.agent.agent.domain.enums.AgentStepType;
 import com.payment.agent.agent.repository.InMemoryAgentStateRepository;
+import com.payment.agent.common.ai.AiChatService;
+import com.payment.agent.memory.service.LongTermMemoryService;
+import com.payment.agent.memory.service.MemoryService;
 import com.payment.agent.tool.domain.model.ErrorCodeToolResult;
 import com.payment.agent.tool.domain.model.KnowledgeToolResult;
 import com.payment.agent.tool.domain.model.OrderToolResult;
 import com.payment.agent.tool.service.KnowledgeToolService;
 import com.payment.agent.tool.service.PaymentToolService;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.ai.chat.model.ChatModel;
 
 /**
  * @author Payment Agent Team
@@ -30,7 +34,7 @@ import org.springframework.ai.chat.model.ChatModel;
 class PaymentAgentOrchestratorTest {
 
     @Mock
-    private ChatModel chatModel;
+    private AiChatService aiChatService;
 
     @Mock
     private PaymentToolService paymentToolService;
@@ -38,16 +42,24 @@ class PaymentAgentOrchestratorTest {
     @Mock
     private KnowledgeToolService knowledgeToolService;
 
+    @Mock
+    private MemoryService memoryService;
+
+    @Mock
+    private LongTermMemoryService longTermMemoryService;
+
     @Test
     void runShouldProduceReActTraceForRefundFailure() {
         PaymentAgentOrchestrator orchestrator = new PaymentAgentOrchestrator(
-                chatModel,
+                aiChatService,
                 paymentToolService,
                 knowledgeToolService,
-                new InMemoryAgentStateRepository()
+                new InMemoryAgentStateRepository(),
+                memoryService,
+                longTermMemoryService
         );
 
-        when(chatModel.call(contains("intent classifier"))).thenReturn("REFUND_FAILED");
+        when(aiChatService.call(contains("intent classifier"))).thenReturn("REFUND_FAILED");
         when(paymentToolService.queryOrder("10086")).thenReturn(new OrderToolResult(
                 "10086",
                 "PAID",
@@ -75,7 +87,7 @@ class PaymentAgentOrchestratorTest {
                         1.91
                 ))
         ));
-        when(chatModel.call(contains("AI Enterprise Knowledge Hub Assistant"))).thenReturn("结论：渠道余额不足，充值后重新发起退款。");
+        when(aiChatService.call(contains("AI Enterprise Knowledge Hub Assistant"))).thenReturn("结论：渠道余额不足，充值后重新发起退款。");
 
         var response = orchestrator.run(new AgentChatRequest("订单10086退款失败怎么办？", 1L));
 
@@ -88,5 +100,32 @@ class PaymentAgentOrchestratorTest {
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("queryOrder")));
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("queryErrorCode")));
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("searchKnowledge")));
+    }
+
+    @Test
+    void streamShouldForwardModelDeltas() {
+        PaymentAgentOrchestrator orchestrator = new PaymentAgentOrchestrator(
+                aiChatService,
+                paymentToolService,
+                knowledgeToolService,
+                new InMemoryAgentStateRepository(),
+                memoryService,
+                longTermMemoryService
+        );
+        when(aiChatService.call(contains("intent classifier"))).thenReturn("KNOWLEDGE_QA");
+        when(knowledgeToolService.searchKnowledge(any())).thenReturn(new KnowledgeToolResult("hello", List.of()));
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            java.util.function.Consumer<String> onDelta = invocation.getArgument(1);
+            onDelta.accept("hello ");
+            onDelta.accept("world");
+            return "hello world";
+        }).when(aiChatService).stream(contains("AI Enterprise Knowledge Hub Assistant"), any());
+
+        List<String> deltas = new ArrayList<>();
+        var response = orchestrator.stream(new AgentChatRequest("你好", 1L), deltas::add);
+
+        assertEquals("hello world", response.answer());
+        assertEquals(List.of("hello ", "world"), deltas);
     }
 }

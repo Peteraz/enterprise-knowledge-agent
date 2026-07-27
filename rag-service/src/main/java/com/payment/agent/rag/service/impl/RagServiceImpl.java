@@ -1,5 +1,6 @@
 package com.payment.agent.rag.service.impl;
 
+import com.payment.agent.common.ai.AiChatService;
 import com.payment.agent.rag.api.request.ChatRequest;
 import com.payment.agent.rag.api.request.KnowledgeSearchRequest;
 import com.payment.agent.rag.api.response.ChatResponse;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,12 +25,12 @@ import org.springframework.stereotype.Service;
 public class RagServiceImpl implements RagService {
 
     private final VectorStoreService vectorStoreService;
-    private final ChatModel chatModel;
+    private final AiChatService aiChatService;
     private final RagProperties ragProperties;
 
-    public RagServiceImpl(VectorStoreService vectorStoreService, ChatModel chatModel, RagProperties ragProperties) {
+    public RagServiceImpl(VectorStoreService vectorStoreService, AiChatService aiChatService, RagProperties ragProperties) {
         this.vectorStoreService = vectorStoreService;
-        this.chatModel = chatModel;
+        this.aiChatService = aiChatService;
         this.ragProperties = ragProperties;
     }
 
@@ -46,7 +46,7 @@ public class RagServiceImpl implements RagService {
         int topK = request.topK() == null ? ragProperties.getTopK() : request.topK();
         List<RagSearchResult> results = searchRelevant(request.question(), request.spaceId(), topK);
         String prompt = buildPrompt(request.question(), results);
-        String answer = chatModel.call(prompt);
+        String answer = aiChatService.call(prompt);
         return new ChatResponse(answer, toHits(results));
     }
 

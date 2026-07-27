@@ -7,6 +7,7 @@ import com.payment.agent.agent.service.AgentOrchestrator;
 import com.payment.agent.common.api.ApiResult;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.concurrent.CompletableFuture;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
@@ -50,12 +51,11 @@ public class AgentController {
             send(emitter, AgentChatStreamEvent.stage("Knowledge Search..."));
             send(emitter, AgentChatStreamEvent.stage("Generate Answer..."));
 
-            AgentChatResponse response = agentOrchestrator.run(request);
+            AgentChatResponse response = agentOrchestrator.stream(
+                    request,
+                    token -> sendUnchecked(emitter, AgentChatStreamEvent.delta(token))
+            );
             send(emitter, AgentChatStreamEvent.metadata(response));
-            // 当前实现复用同步编排结果，再按句子和空白拆分为 delta 事件输出给前端。
-            for (String token : splitAnswer(response.answer())) {
-                send(emitter, AgentChatStreamEvent.delta(token));
-            }
             send(emitter, AgentChatStreamEvent.done(response));
             emitter.complete();
         } catch (Exception exception) {
@@ -72,10 +72,11 @@ public class AgentController {
         emitter.send(SseEmitter.event().name(event.type()).data(event));
     }
 
-    private String[] splitAnswer(String answer) {
-        if (answer == null || answer.isBlank()) {
-            return new String[]{""};
+    private void sendUnchecked(SseEmitter emitter, AgentChatStreamEvent event) {
+        try {
+            send(emitter, event);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
         }
-        return answer.split("(?<=\\n)|(?<=。)|(?<=；)|(?<=，)|(?<=,)|(?<=\\.)|(?<=\\s)", -1);
     }
 }

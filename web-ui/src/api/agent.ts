@@ -31,19 +31,24 @@ export interface AgentChatStreamCallbacks {
   onEvent: (event: AgentStreamEvent) => void
 }
 
-export async function agentChatApi(message: string, spaceId = 1) {
-  const response = await http.post<ApiResult<AgentChatResponse>>('/agent/chat', { message, spaceId })
+export async function agentChatApi(message: string, spaceId = 1, conversationId?: string) {
+  const response = await http.post<ApiResult<AgentChatResponse>>('/agent/chat', { message, spaceId, conversationId })
   return response.data
 }
 
-export async function streamAgentChatApi(message: string, spaceId = 1, callbacks: AgentChatStreamCallbacks) {
+export async function streamAgentChatApi(
+  message: string,
+  spaceId = 1,
+  callbacks: AgentChatStreamCallbacks,
+  conversationId?: string
+) {
   const response = await fetch('/api/agent/chat/stream', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${getAuthToken()}`
     },
-    body: JSON.stringify({ message, spaceId })
+    body: JSON.stringify({ message, spaceId, conversationId })
   })
 
   if (!response.ok || !response.body) {

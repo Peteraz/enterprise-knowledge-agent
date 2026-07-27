@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.when;
 
+import com.payment.agent.common.ai.AiChatService;
 import com.payment.agent.rag.api.request.ChatRequest;
 import com.payment.agent.rag.api.request.KnowledgeSearchRequest;
 import com.payment.agent.rag.config.RagProperties;
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.ai.chat.model.ChatModel;
 
 /**
  * @author Payment Agent Team
@@ -29,13 +29,13 @@ class RagServiceImplTest {
     private VectorStoreService vectorStoreService;
 
     @Mock
-    private ChatModel chatModel;
+    private AiChatService aiChatService;
 
     @Test
     void answerShouldReturnModelAnswerWithReferences() {
         RagProperties properties = new RagProperties();
         properties.setTopK(3);
-        RagServiceImpl ragService = new RagServiceImpl(vectorStoreService, chatModel, properties);
+        RagServiceImpl ragService = new RagServiceImpl(vectorStoreService, aiChatService, properties);
 
         when(vectorStoreService.search("order 10086 refund failed", 1L, 9))
                 .thenReturn(List.of(new RagSearchResult(
@@ -47,7 +47,7 @@ class RagServiceImplTest {
                         "md",
                         1.87
                 )));
-        when(chatModel.call(contains("BALANCE_NOT_ENOUGH"))).thenReturn("Recharge channel balance and retry refund.");
+        when(aiChatService.call(contains("BALANCE_NOT_ENOUGH"))).thenReturn("Recharge channel balance and retry refund.");
 
         var response = ragService.answer(new ChatRequest("order 10086 refund failed", 1L, null));
 
@@ -60,7 +60,7 @@ class RagServiceImplTest {
     void searchShouldFilterLowScoreUnrelatedChunks() {
         RagProperties properties = new RagProperties();
         properties.setTopK(5);
-        RagServiceImpl ragService = new RagServiceImpl(vectorStoreService, chatModel, properties);
+        RagServiceImpl ragService = new RagServiceImpl(vectorStoreService, aiChatService, properties);
 
         when(vectorStoreService.search("order 10086 refund failed BALANCE_NOT_ENOUGH", 1L, 15))
                 .thenReturn(List.of(

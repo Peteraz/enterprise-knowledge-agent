@@ -75,6 +75,15 @@ logging:
     com.payment.agent: debug
 
 payment-agent:
+  # AI provider 默认使用 Spring AI；改为 langchain4j 后会启用 LangChain4j 适配器。
+  ai:
+    provider: ${PAYMENT_AI_PROVIDER:spring-ai}
+    langchain4j:
+      api-key: ${LANGCHAIN4J_API_KEY:${OPENAI_API_KEY:dummy-key}}
+      base-url: ${LANGCHAIN4J_BASE_URL:${OPENAI_BASE_URL:https://api.openai.com/v1}}
+      chat-model: ${LANGCHAIN4J_CHAT_MODEL:${OPENAI_CHAT_MODEL:gpt-4o-mini}}
+      embedding-model: ${LANGCHAIN4J_EMBEDDING_MODEL:${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}}
+      temperature: ${LANGCHAIN4J_TEMPERATURE:0.7}
   # RAG 检索配置：控制 ES 向量索引、召回数量、分数阈值和文档切分策略。
   rag:
     index-name: kb_document_chunk_index

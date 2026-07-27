@@ -11,6 +11,12 @@ public record AgentChatRequest(
         @NotBlank
         String message,
 
-        Long spaceId
+        Long spaceId,
+
+        Long conversationId
 ) {
+
+    public AgentChatRequest(String message, Long spaceId) {
+        this(message, spaceId, null);
+    }
 }

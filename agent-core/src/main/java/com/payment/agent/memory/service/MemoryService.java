@@ -14,6 +14,8 @@ public interface MemoryService {
 
     void saveUserMessage(Long userId, Long spaceId, String conversationId, String content);
 
+    void saveAssistantMessage(Long userId, Long spaceId, String conversationId, String content);
+
     List<MemoryMessageDto> getRecentContext(String conversationId, int rounds);
 
     Optional<RedisConversationMemory> getConversationMemory(String conversationId);
