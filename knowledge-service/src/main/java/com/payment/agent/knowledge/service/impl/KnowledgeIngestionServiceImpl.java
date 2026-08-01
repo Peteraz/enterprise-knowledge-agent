@@ -1,5 +1,6 @@
 package com.payment.agent.knowledge.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.knowledge.api.response.KnowledgeUploadResponse;
@@ -18,20 +19,21 @@ import com.payment.agent.knowledge.service.TextCleaner;
 import com.payment.agent.rag.domain.model.VectorDocument;
 import com.payment.agent.rag.service.EmbeddingService;
 import com.payment.agent.rag.service.RagIndexService;
-import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+
 /**
  * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
  * @description 知识文档入库服务实现，串联解析、清洗、切分、向量化和索引写入流程。
+ * @since 0.0.1
  */
 @Service
 public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService {
@@ -99,7 +101,7 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
         ragIndexService.indexChunks(vectorDocuments);
 
         document.setStatus(DocumentStatus.INDEXED.getCode());
-        kbDocumentMapper.updateById(document);
+        kbDocumentMapper.update(document);
         return new KnowledgeUploadResponse(
                 document.getId(),
                 document.getSpaceId(),
@@ -136,6 +138,7 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
             int chunkCount
     ) {
         KbDocument document = new KbDocument();
+        document.setId(IdWorker.getId());
         document.setSpaceId(spaceId);
         document.setTitle(removeExtension(fileName));
         document.setFileName(fileName);
@@ -150,6 +153,7 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
 
     private KbDocumentChunk createChunk(KbDocument document, TextChunk textChunk) {
         KbDocumentChunk chunk = new KbDocumentChunk();
+        chunk.setId(IdWorker.getId());
         chunk.setDocumentId(document.getId());
         chunk.setSpaceId(document.getSpaceId());
         chunk.setChunkIndex(textChunk.index());

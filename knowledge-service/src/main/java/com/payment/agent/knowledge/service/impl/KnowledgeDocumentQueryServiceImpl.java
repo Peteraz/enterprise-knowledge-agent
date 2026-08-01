@@ -1,6 +1,5 @@
 package com.payment.agent.knowledge.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.knowledge.api.response.KnowledgeDocumentChunkResponse;
@@ -11,15 +10,16 @@ import com.payment.agent.knowledge.mapper.KbDocumentChunkMapper;
 import com.payment.agent.knowledge.mapper.KbDocumentMapper;
 import com.payment.agent.knowledge.service.KnowledgeDocumentQueryService;
 import com.payment.agent.rag.service.VectorStoreService;
-import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Objects;
+
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description MyBatis Plus implementation for knowledge document management.
+ * @since 0.0.1
  */
 @Service
 public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQueryService {
@@ -40,10 +40,7 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
 
     @Override
     public List<KnowledgeDocumentResponse> listDocuments(Long spaceId) {
-        LambdaQueryWrapper<KbDocument> wrapper = new LambdaQueryWrapper<KbDocument>()
-                .eq(spaceId != null, KbDocument::getSpaceId, spaceId)
-                .orderByDesc(KbDocument::getCreatedTime);
-        return kbDocumentMapper.selectList(wrapper).stream()
+        return kbDocumentMapper.selectBySpaceId(spaceId).stream()
                 .map(this::toDocumentResponse)
                 .toList();
     }
@@ -51,9 +48,7 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
     @Override
     public List<KnowledgeDocumentChunkResponse> listChunks(Long documentId) {
         KbDocument document = getRequiredDocument(documentId);
-        return kbDocumentChunkMapper.selectList(new LambdaQueryWrapper<KbDocumentChunk>()
-                        .eq(KbDocumentChunk::getDocumentId, documentId)
-                        .orderByAsc(KbDocumentChunk::getChunkIndex))
+        return kbDocumentChunkMapper.selectByDocumentId(documentId)
                 .stream()
                 .map(this::toChunkResponse)
                 .toList();
@@ -69,8 +64,7 @@ public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQuery
     public void deleteDocument(Long documentId) {
         KbDocument document = getRequiredDocument(documentId);
         vectorStoreService.deleteByDocumentId(documentId);
-        kbDocumentChunkMapper.delete(new LambdaQueryWrapper<KbDocumentChunk>()
-                .eq(KbDocumentChunk::getDocumentId, documentId));
+        kbDocumentChunkMapper.deleteByDocumentId(documentId);
         kbDocumentMapper.deleteById(documentId);
     }
 

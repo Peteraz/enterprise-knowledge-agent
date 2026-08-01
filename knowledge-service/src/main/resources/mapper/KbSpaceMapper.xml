@@ -44,4 +44,9 @@
         LEFT JOIN kb_space_member m ON m.space_id=s.id AND m.user_id=#{userId} AND m.status=1 AND m.deleted=0
         WHERE s.deleted=0 AND s.status=1 AND (s.id=1 OR m.id IS NOT NULL) ORDER BY s.id
     </select>
+
+    <!-- 统计启用且未逻辑删除的知识空间数量。 -->
+    <select id="countActive" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM kb_space WHERE status = 1 AND deleted = 0
+    </select>
 </mapper>

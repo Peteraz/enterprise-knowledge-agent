@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.knowledge.mapper.KbDocumentChunkMapper">
+    <!-- 按文档查询未删除分片。 -->
+    <select id="selectByDocumentId" resultType="com.payment.agent.knowledge.domain.entity.KbDocumentChunk">
+        SELECT * FROM kb_document_chunk WHERE document_id=#{documentId} AND deleted=0 ORDER BY chunk_index ASC
+    </select>
+    <!-- 新增文档分片。 -->
+    <insert id="insert">
+        <!-- 新增分片，非空字段才写入。 -->
+        INSERT INTO kb_document_chunk
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="documentId != null">document_id,</if>
+            <if test="spaceId != null">space_id,</if>
+            <if test="chunkIndex != null">chunk_index,</if>
+            <if test="content != null">content,</if>
+            <if test="tokenEstimate != null">token_estimate,</if>
+            <if test="status != null">status,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="documentId != null">#{documentId},</if>
+            <if test="spaceId != null">#{spaceId},</if>
+            <if test="chunkIndex != null">#{chunkIndex},</if>
+            <if test="content != null">#{content},</if>
+            <if test="tokenEstimate != null">#{tokenEstimate},</if>
+            <if test="status != null">#{status},</if>
+        </trim>
+    </insert>
+    <!-- 按文档逻辑删除全部分片。 -->
+    <update id="deleteByDocumentId">UPDATE kb_document_chunk SET deleted=1 WHERE document_id=#{documentId}</update>
+    <!-- 按空间统计未删除分片。 -->
+    <select id="countBySpaceId" resultType="java.lang.Long">SELECT COUNT(*) FROM kb_document_chunk WHERE deleted=0
+        <if test="spaceId != null">AND space_id=#{spaceId}</if>
+    </select>
+</mapper>

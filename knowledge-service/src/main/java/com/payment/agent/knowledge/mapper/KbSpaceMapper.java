@@ -20,4 +20,7 @@ public interface KbSpaceMapper {
     int update(KbSpace space);
 
     List<KbSpace> selectAccessibleByUserId(@Param("userId") Long userId);
+
+    /** 统计启用且未删除的知识空间数量。 */
+    Long countActive();
 }

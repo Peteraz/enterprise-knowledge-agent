@@ -1,9 +1,5 @@
 package com.payment.agent.system.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.payment.agent.knowledge.domain.entity.KbDocument;
-import com.payment.agent.knowledge.domain.entity.KbDocumentChunk;
-import com.payment.agent.knowledge.domain.entity.KbSpace;
 import com.payment.agent.knowledge.mapper.KbDocumentChunkMapper;
 import com.payment.agent.knowledge.mapper.KbDocumentMapper;
 import com.payment.agent.knowledge.mapper.KbSpaceMapper;
@@ -13,22 +9,23 @@ import com.payment.agent.system.api.response.ConnectionStatusResponse;
 import com.payment.agent.system.api.response.DashboardMetricsResponse;
 import com.payment.agent.system.api.response.RuntimeSettingsResponse;
 import com.payment.agent.system.service.SystemMonitorService;
-import java.sql.Connection;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import javax.sql.DataSource;
 import org.elasticsearch.client.Request;
 import org.elasticsearch.client.RestClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description Default read-only system monitoring implementation.
+ * @since 0.0.1
  */
 @Service
 public class SystemMonitorServiceImpl implements SystemMonitorService {
@@ -80,11 +77,9 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
     @Override
     public DashboardMetricsResponse getDashboardMetrics(Long spaceId) {
         boolean scoped = spaceId != null;
-        Long knowledgeBaseCount = scoped ? 1L : kbSpaceMapper.selectCount(new LambdaQueryWrapper<KbSpace>().eq(KbSpace::getStatus, 1));
-        Long documentCount = kbDocumentMapper.selectCount(new LambdaQueryWrapper<KbDocument>()
-                .eq(scoped, KbDocument::getSpaceId, spaceId));
-        Long chunkCount = kbDocumentChunkMapper.selectCount(new LambdaQueryWrapper<KbDocumentChunk>()
-                .eq(scoped, KbDocumentChunk::getSpaceId, spaceId));
+        Long knowledgeBaseCount = scoped ? 1L : kbSpaceMapper.countActive();
+        Long documentCount = kbDocumentMapper.countBySpaceId(spaceId);
+        Long chunkCount = kbDocumentChunkMapper.countBySpaceId(spaceId);
         Long messageCount = messageMapper.countAll();
         Long tokenUsage = sumTokenUsage();
         Long todayRequestCount = countMessagesSince(LocalDate.now().atStartOfDay());

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.knowledge.mapper.KbDocumentMapper">
+    <!-- 文档字段映射。 -->
+    <resultMap id="KbDocumentMap" type="com.payment.agent.knowledge.domain.entity.KbDocument">
+        <id column="id" property="id"/>
+        <result column="space_id" property="spaceId"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_type" property="fileType"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="content_hash" property="contentHash"/>
+        <result column="chunk_count" property="chunkCount"/>
+        <result column="error_message" property="errorMessage"/>
+    </resultMap>
+    <!-- 按主键查询未删除文档。 -->
+    <select id="selectById" resultMap="KbDocumentMap">SELECT * FROM kb_document WHERE id=#{id} AND deleted=0</select>
+    <!-- 查询空间内或全部未删除文档。 -->
+    <select id="selectBySpaceId" resultMap="KbDocumentMap">
+        SELECT * FROM kb_document WHERE deleted=0
+        <if test="spaceId != null">AND space_id=#{spaceId}</if>
+        ORDER BY created_time DESC
+    </select>
+    <!-- 新增文档，非空字段才写入。 -->
+    <insert id="insert">
+        <!-- 新增文档，非空字段才写入。 -->
+        INSERT INTO kb_document
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="spaceId != null">space_id,</if>
+            <if test="title != null">title,</if>
+            <if test="fileName != null">file_name,</if>
+            <if test="fileType != null">file_type,</if>
+            <if test="fileSize != null">file_size,</if>
+            <if test="contentHash != null">content_hash,</if>
+            <if test="chunkCount != null">chunk_count,</if>
+            <if test="tags != null">tags,</if>
+            <if test="status != null">status,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="spaceId != null">#{spaceId},</if>
+            <if test="title != null">#{title},</if>
+            <if test="fileName != null">#{fileName},</if>
+            <if test="fileType != null">#{fileType},</if>
+            <if test="fileSize != null">#{fileSize},</if>
+            <if test="contentHash != null">#{contentHash},</if>
+            <if test="chunkCount != null">#{chunkCount},</if>
+            <if test="tags != null">#{tags},</if>
+            <if test="status != null">#{status},</if>
+        </trim>
+    </insert>
+    <!-- 更新文档状态与错误信息。 -->
+    <update id="update">UPDATE kb_document SET status=#{status},error_message=#{errorMessage} WHERE id=#{id}</update>
+    <!-- 逻辑删除文档。 -->
+    <update id="deleteById">UPDATE kb_document SET deleted=1 WHERE id=#{id}</update>
+    <!-- 按空间统计未删除文档。 -->
+    <select id="countBySpaceId" resultType="java.lang.Long">SELECT COUNT(*) FROM kb_document WHERE deleted=0
+        <if test="spaceId != null">AND space_id=#{spaceId}</if>
+    </select>
+</mapper>

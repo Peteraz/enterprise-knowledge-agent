@@ -57,7 +57,7 @@ class KnowledgeSpaceServiceImplTest {
         service.ensureDefaultSpace();
 
         verify(kbSpaceMapper, never()).insert(existingSpace);
-        verify(kbSpaceMapper, never()).updateById(existingSpace);
+        verify(kbSpaceMapper, never()).update(existingSpace);
     }
 
     @Test
@@ -72,7 +72,7 @@ class KnowledgeSpaceServiceImplTest {
 
         service.ensureDefaultSpace();
 
-        verify(kbSpaceMapper).updateById(existingSpace);
+        verify(kbSpaceMapper).update(existingSpace);
         assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_NAME, existingSpace.getSpaceName());
         assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_DESCRIPTION, existingSpace.getDescription());
         assertEquals(1, existingSpace.getStatus());
@@ -87,14 +87,13 @@ class KnowledgeSpaceServiceImplTest {
         defaultSpace.setDescription(KnowledgeSpaceService.DEFAULT_SPACE_DESCRIPTION);
         defaultSpace.setStatus(1);
         when(kbSpaceMapper.selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID)).thenReturn(defaultSpace);
-        when(kbSpaceMemberMapper.selectList(any())).thenReturn(java.util.List.of());
-        when(kbSpaceMapper.selectList(any())).thenReturn(java.util.List.of(defaultSpace));
+        when(kbSpaceMapper.selectAccessibleByUserId(1001L)).thenReturn(java.util.List.of(defaultSpace));
 
         var spaces = service.listAccessibleSpaces(1001L);
 
         assertEquals(1, spaces.size());
         assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_ID, spaces.get(0).getId());
-        verify(kbSpaceMapper).selectList(any());
+        verify(kbSpaceMapper).selectAccessibleByUserId(1001L);
     }
 
     @Test
@@ -107,7 +106,7 @@ class KnowledgeSpaceServiceImplTest {
         viewer.setRole("VIEWER");
         viewer.setStatus(1);
         when(kbSpaceMapper.selectById(2001L)).thenReturn(teamSpace);
-        when(kbSpaceMemberMapper.selectOne(any())).thenReturn(viewer);
+        when(kbSpaceMemberMapper.selectActiveByUserIdAndSpaceId(1001L, 2001L)).thenReturn(viewer);
 
         org.junit.jupiter.api.Assertions.assertThrows(
                 com.payment.agent.common.exception.BusinessException.class,

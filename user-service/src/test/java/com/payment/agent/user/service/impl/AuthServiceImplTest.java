@@ -60,25 +60,21 @@ class AuthServiceImplTest {
         operatorRole.setRoleCode("OPERATOR");
         operatorRole.setStatus(1);
 
-        when(sysUserMapper.selectOne(any())).thenReturn(null);
-        when(sysRoleMapper.selectOne(any())).thenReturn(operatorRole);
+        when(sysUserMapper.selectByUsername("alice")).thenReturn(null);
+        when(sysRoleMapper.selectActiveByRoleCode("OPERATOR")).thenReturn(operatorRole);
         when(passwordEncoder.encode("password123")).thenReturn("bcrypt-hash");
-        when(sysUserMapper.insert(any(SysUser.class))).thenAnswer(invocation -> {
-            SysUser user = invocation.getArgument(0);
-            user.setId(10L);
-            return 1;
-        });
+        when(sysUserMapper.insert(any(SysUser.class))).thenReturn(1);
         when(sysUserRoleMapper.insert(any(SysUserRole.class))).thenReturn(1);
-        when(sysUserMapper.selectById(10L)).thenAnswer(invocation -> {
+        when(sysUserMapper.selectById(any())).thenAnswer(invocation -> {
             SysUser user = new SysUser();
-            user.setId(10L);
+            user.setId(invocation.getArgument(0));
             user.setUsername("alice");
             user.setDisplayName("Alice");
             user.setStatus(1);
             return user;
         });
-        when(sysUserMapper.selectRoleCodesByUserId(10L)).thenReturn(List.of("OPERATOR"));
-        when(sysUserMapper.selectPermissionCodesByUserId(10L)).thenReturn(List.of("chat:use", "order:read"));
+        when(sysUserMapper.selectRoleCodesByUserId(any())).thenReturn(List.of("OPERATOR"));
+        when(sysUserMapper.selectPermissionCodesByUserId(any())).thenReturn(List.of("chat:use", "order:read"));
 
         var response = authService.register(new RegisterRequest(
                 "alice",
@@ -88,14 +84,14 @@ class AuthServiceImplTest {
                 null
         ));
 
-        assertEquals(10L, response.userId());
+        assertNotNull(response.userId());
         assertEquals(List.of("OPERATOR"), response.roles());
         verify(sysUserRoleMapper).insert(any(SysUserRole.class));
     }
 
     @Test
     void registerShouldRejectDuplicateUsername() {
-        when(sysUserMapper.selectOne(any())).thenReturn(new SysUser());
+        when(sysUserMapper.selectByUsername("alice")).thenReturn(new SysUser());
 
         RegisterRequest request = new RegisterRequest(
                 "alice",
@@ -118,7 +114,7 @@ class AuthServiceImplTest {
 
         TokenResponse tokenResponse = new TokenResponse("Bearer", "jwt-token", Instant.now().plusSeconds(3600));
 
-        when(sysUserMapper.selectOne(any())).thenReturn(user);
+        when(sysUserMapper.selectByUsername("alice")).thenReturn(user);
         when(passwordEncoder.matches("password123", "bcrypt-hash")).thenReturn(true);
         when(jwtTokenService.issueToken(10L, "alice")).thenReturn(tokenResponse);
 
@@ -136,7 +132,7 @@ class AuthServiceImplTest {
         user.setPasswordHash("bcrypt-hash");
         user.setStatus(1);
 
-        when(sysUserMapper.selectOne(any())).thenReturn(user);
+        when(sysUserMapper.selectByUsername("alice")).thenReturn(user);
         when(passwordEncoder.matches("bad-password", "bcrypt-hash")).thenReturn(false);
 
         assertThrows(BusinessException.class, () -> authService.login(new LoginRequest("alice", "bad-password")));
