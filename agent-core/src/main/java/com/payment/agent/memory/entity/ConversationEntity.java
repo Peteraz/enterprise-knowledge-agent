@@ -1,80 +1,45 @@
 package com.payment.agent.memory.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
+
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description Long-term Agent conversation entity.
+ * @since 0.0.1
  */
-@TableName("agent_conversation")
+@Data
 public class ConversationEntity {
 
-    @TableId(type = IdType.ASSIGN_ID)
+    /**
+     * 会话主键。
+     */
     private Long id;
 
+    /**
+     * 会话所属用户主键。
+     */
     private Long userId;
 
+    /**
+     * 会话标题。
+     */
     private String title;
 
+    /**
+     * 会话状态：1 活跃，2 已归档。
+     */
     private Integer status;
 
-    @TableField(fill = FieldFill.INSERT)
+    /**
+     * 会话创建时间。
+     */
     private LocalDateTime createdTime;
 
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    /**
+     * 会话最后更新时间。
+     */
     private LocalDateTime updatedTime;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedTime() {
-        return createdTime;
-    }
-
-    public void setCreatedTime(LocalDateTime createdTime) {
-        this.createdTime = createdTime;
-    }
-
-    public LocalDateTime getUpdatedTime() {
-        return updatedTime;
-    }
-
-    public void setUpdatedTime(LocalDateTime updatedTime) {
-        this.updatedTime = updatedTime;
-    }
 }

@@ -1,14 +1,41 @@
 package com.payment.agent.knowledge.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
+
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description Knowledge base space entity.
+ * @since 0.0.1
  */
-@TableName("kb_space")
-public class KbSpace extends BaseEntity {
+@Data
+public class KbSpace {
+
+    /**
+     * 知识空间主键。
+     */
+    private Long id;
+    /**
+     * 创建时间。
+     */
+    private LocalDateTime createdTime;
+    /**
+     * 更新时间。
+     */
+    private LocalDateTime updatedTime;
+    /**
+     * 创建人主键。
+     */
+    private Long createdBy;
+    /**
+     * 更新人主键。
+     */
+    private Long updatedBy;
+    /**
+     * 逻辑删除标记。
+     */
+    private Integer deleted;
 
     private String spaceName;
 
@@ -16,27 +43,4 @@ public class KbSpace extends BaseEntity {
 
     private Integer status;
 
-    public String getSpaceName() {
-        return spaceName;
-    }
-
-    public void setSpaceName(String spaceName) {
-        this.spaceName = spaceName;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
 }

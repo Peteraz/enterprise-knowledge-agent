@@ -1,62 +1,66 @@
 package com.payment.agent.user.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
+
+import lombok.Data;
+import lombok.ToString;
 
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description System user entity.
+ * @since 0.0.1
  */
-@TableName("sys_user")
-public class SysUser extends BaseEntity {
+@Data
+@ToString(exclude = "passwordHash")
+public class SysUser {
+    /**
+     * 用户主键。
+     */
+    private Long id;
+    /**
+     * 创建时间。
+     */
+    private LocalDateTime createdTime;
+    /**
+     * 更新时间。
+     */
+    private LocalDateTime updatedTime;
+    /**
+     * 创建人主键。
+     */
+    private Long createdBy;
+    /**
+     * 更新人主键。
+     */
+    private Long updatedBy;
+    /**
+     * 逻辑删除标记。
+     */
+    private Integer deleted;
 
+    /**
+     * 登录用户名。
+     */
     private String username;
 
+    /**
+     * 加密后的密码摘要。
+     */
     private String passwordHash;
 
+    /**
+     * 用户展示名称。
+     */
     private String displayName;
 
+    /**
+     * 用户邮箱。
+     */
     private String email;
 
+    /**
+     * 账号状态。
+     */
     private Integer status;
 
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
 }

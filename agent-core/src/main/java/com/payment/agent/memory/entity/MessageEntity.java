@@ -1,79 +1,45 @@
 package com.payment.agent.memory.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
+
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description Long-term Agent message entity.
+ * @since 0.0.1
  */
-@TableName("agent_message")
+@Data
 public class MessageEntity {
 
-    @TableId(type = IdType.ASSIGN_ID)
+    /**
+     * 消息主键，由应用侧生成。
+     */
     private Long id;
 
+    /**
+     * 所属会话主键。
+     */
     private Long conversationId;
 
+    /**
+     * 消息角色，例如 USER、ASSISTANT。
+     */
     private String role;
 
+    /**
+     * 消息正文。
+     */
     private String content;
 
+    /**
+     * 本条消息消耗的 Token 数量。
+     */
     private Integer tokenCount;
 
-    @TableField(fill = FieldFill.INSERT)
+    /**
+     * 消息创建时间。
+     */
     private LocalDateTime createdTime;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getConversationId() {
-        return conversationId;
-    }
-
-    public void setConversationId(Long conversationId) {
-        this.conversationId = conversationId;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public Integer getTokenCount() {
-        return tokenCount;
-    }
-
-    public void setTokenCount(Integer tokenCount) {
-        this.tokenCount = tokenCount;
-    }
-
-    public LocalDateTime getCreatedTime() {
-        return createdTime;
-    }
-
-    public void setCreatedTime(LocalDateTime createdTime) {
-        this.createdTime = createdTime;
-    }
 }

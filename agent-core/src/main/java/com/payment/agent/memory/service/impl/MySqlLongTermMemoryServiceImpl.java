@@ -1,6 +1,6 @@
 package com.payment.agent.memory.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.memory.entity.ConversationEntity;
@@ -43,9 +43,13 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
         Objects.requireNonNull(userId, "userId is required");
         // 长期会话是完整聊天历史的根记录，后续用户消息和 AI 回复都归属到该会话。
         ConversationEntity conversation = new ConversationEntity();
+        LocalDateTime now = LocalDateTime.now();
+        conversation.setId(IdWorker.getId());
         conversation.setUserId(userId);
         conversation.setTitle(StringUtils.hasText(title) ? title : DEFAULT_TITLE);
         conversation.setStatus(ACTIVE_STATUS);
+        conversation.setCreatedTime(now);
+        conversation.setUpdatedTime(now);
         conversationMapper.insert(conversation);
         return conversation;
     }
@@ -53,15 +57,7 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
     @Override
     public List<ConversationEntity> listConversations(Long userId, String keyword) {
         Objects.requireNonNull(userId, "userId is required");
-        LambdaQueryWrapper<ConversationEntity> wrapper = new LambdaQueryWrapper<ConversationEntity>()
-                .eq(ConversationEntity::getUserId, userId)
-                .eq(ConversationEntity::getStatus, ACTIVE_STATUS)
-                .orderByDesc(ConversationEntity::getUpdatedTime)
-                .orderByDesc(ConversationEntity::getId);
-        if (StringUtils.hasText(keyword)) {
-            wrapper.like(ConversationEntity::getTitle, keyword.trim());
-        }
-        return conversationMapper.selectList(wrapper);
+        return conversationMapper.selectActiveByUserId(userId, StringUtils.hasText(keyword) ? keyword.trim() : null);
     }
 
     @Override
@@ -91,10 +87,7 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
     @Override
     public List<MessageEntity> listHistoryMessages(Long conversationId) {
         Objects.requireNonNull(conversationId, "conversationId is required");
-        return messageMapper.selectList(new LambdaQueryWrapper<MessageEntity>()
-                .eq(MessageEntity::getConversationId, conversationId)
-                .orderByAsc(MessageEntity::getCreatedTime)
-                .orderByAsc(MessageEntity::getId));
+        return messageMapper.selectByConversationId(conversationId);
     }
 
     @Override
@@ -107,11 +100,7 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteConversation(Long userId, Long conversationId) {
         getConversation(userId, conversationId);
-        ConversationEntity conversation = new ConversationEntity();
-        conversation.setId(conversationId);
-        conversation.setStatus(ARCHIVED_STATUS);
-        conversation.setUpdatedTime(LocalDateTime.now());
-        conversationMapper.updateById(conversation);
+        conversationMapper.updateStatusById(conversationId, ARCHIVED_STATUS, LocalDateTime.now());
     }
 
     private MessageEntity saveMessage(Long conversationId, String role, String content, Integer tokenCount) {
@@ -121,20 +110,19 @@ public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {
         }
         // MySQL 保存完整原文和 token 估算值，便于历史回放、审计和后续成本统计。
         MessageEntity message = new MessageEntity();
+        message.setId(IdWorker.getId());
         message.setConversationId(conversationId);
         message.setRole(role);
         message.setContent(content);
         message.setTokenCount(normalizeTokenCount(tokenCount));
+        message.setCreatedTime(LocalDateTime.now());
         messageMapper.insert(message);
         touchConversation(conversationId);
         return message;
     }
 
     private void touchConversation(Long conversationId) {
-        ConversationEntity conversation = new ConversationEntity();
-        conversation.setId(conversationId);
-        conversation.setUpdatedTime(LocalDateTime.now());
-        conversationMapper.updateById(conversation);
+        conversationMapper.touchUpdatedTime(conversationId, LocalDateTime.now());
     }
 
     private Integer normalizeTokenCount(Integer tokenCount) {

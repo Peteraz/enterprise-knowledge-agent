@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.memory.mapper.ConversationMapper">
+
+    <!-- 会话实体与数据库字段的映射。 -->
+    <resultMap id="ConversationResultMap" type="com.payment.agent.memory.entity.ConversationEntity">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="title" property="title"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <!-- 新增一条会话记录。 -->
+    <insert id="insert" parameterType="com.payment.agent.memory.entity.ConversationEntity">
+        INSERT INTO agent_conversation (id, user_id, title, status, created_time, updated_time)
+        VALUES (#{id}, #{userId}, #{title}, #{status}, #{createdTime}, #{updatedTime})
+    </insert>
+
+    <!-- 查询用户的活跃会话，支持按标题模糊查询。 -->
+    <select id="selectActiveByUserId" resultMap="ConversationResultMap">
+        SELECT id, user_id, title, status, created_time, updated_time
+        FROM agent_conversation
+        WHERE user_id = #{userId}
+          AND status = 1
+        <if test="keyword != null and keyword != ''">
+            AND title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY updated_time DESC, id DESC
+    </select>
+
+    <!-- 按主键查询会话。 -->
+    <select id="selectById" resultMap="ConversationResultMap">
+        SELECT id, user_id, title, status, created_time, updated_time
+        FROM agent_conversation
+        WHERE id = #{id}
+    </select>
+
+    <!-- 归档或恢复会话。 -->
+    <update id="updateStatusById">
+        UPDATE agent_conversation
+        SET status = #{status}, updated_time = #{updatedTime}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 刷新会话最后更新时间。 -->
+    <update id="touchUpdatedTime">
+        UPDATE agent_conversation
+        SET updated_time = #{updatedTime}
+        WHERE id = #{id}
+    </update>
+</mapper>

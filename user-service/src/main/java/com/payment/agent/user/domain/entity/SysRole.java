@@ -1,52 +1,32 @@
 package com.payment.agent.user.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
  * @since 0.0.1
  * @description RBAC role entity.
  */
-@TableName("sys_role")
-public class SysRole extends BaseEntity {
+@Data
+public class SysRole {
+    /** 角色主键。 */ private Long id;
+    /** 创建时间。 */ private LocalDateTime createdTime;
+    /** 更新时间。 */ private LocalDateTime updatedTime;
+    /** 创建人主键。 */ private Long createdBy;
+    /** 更新人主键。 */ private Long updatedBy;
+    /** 逻辑删除标记。 */ private Integer deleted;
 
+    /** 角色编码。 */
     private String roleCode;
 
+    /** 角色名称。 */
     private String roleName;
 
+    /** 角色说明。 */
     private String description;
 
+    /** 角色状态。 */
     private Integer status;
 
-    public String getRoleCode() {
-        return roleCode;
-    }
-
-    public void setRoleCode(String roleCode) {
-        this.roleCode = roleCode;
-    }
-
-    public String getRoleName() {
-        return roleName;
-    }
-
-    public void setRoleName(String roleName) {
-        this.roleName = roleName;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
 }

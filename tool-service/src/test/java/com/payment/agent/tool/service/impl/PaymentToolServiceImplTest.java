@@ -1,7 +1,6 @@
 package com.payment.agent.tool.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import com.payment.agent.tool.domain.entity.ToolErrorCodeEntity;
@@ -38,7 +37,7 @@ class PaymentToolServiceImplTest {
         order.setErrorCode("BALANCE_NOT_ENOUGH");
         order.setRefundNo("RF001");
         order.setAmountFen(19900L);
-        when(toolOrderMapper.selectOne(any())).thenReturn(order);
+        when(toolOrderMapper.selectActiveByOrderNo("10086")).thenReturn(order);
 
         var result = service.queryOrder("10086");
 
@@ -56,7 +55,7 @@ class PaymentToolServiceImplTest {
         errorCode.setReason("channel balance is low");
         errorCode.setSuggestion("recharge and retry");
         errorCode.setEscalationPolicy("escalate to finance");
-        when(toolErrorCodeMapper.selectOne(any())).thenReturn(errorCode);
+        when(toolErrorCodeMapper.selectActiveByErrorCode("BALANCE_NOT_ENOUGH")).thenReturn(errorCode);
 
         var result = service.queryErrorCode("BALANCE_NOT_ENOUGH");
 

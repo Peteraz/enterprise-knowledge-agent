@@ -1,14 +1,41 @@
 package com.payment.agent.knowledge.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
+
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
- * @since 0.0.1
  * @description Knowledge document chunk metadata and text.
+ * @since 0.0.1
  */
-@TableName("kb_document_chunk")
-public class KbDocumentChunk extends BaseEntity {
+@Data
+public class KbDocumentChunk {
+
+    /**
+     * 分片主键。
+     */
+    private Long id;
+    /**
+     * 创建时间。
+     */
+    private LocalDateTime createdTime;
+    /**
+     * 更新时间。
+     */
+    private LocalDateTime updatedTime;
+    /**
+     * 创建人主键。
+     */
+    private Long createdBy;
+    /**
+     * 更新人主键。
+     */
+    private Long updatedBy;
+    /**
+     * 逻辑删除标记。
+     */
+    private Integer deleted;
 
     private Long documentId;
 
@@ -22,51 +49,4 @@ public class KbDocumentChunk extends BaseEntity {
 
     private Integer status;
 
-    public Long getDocumentId() {
-        return documentId;
-    }
-
-    public void setDocumentId(Long documentId) {
-        this.documentId = documentId;
-    }
-
-    public Long getSpaceId() {
-        return spaceId;
-    }
-
-    public void setSpaceId(Long spaceId) {
-        this.spaceId = spaceId;
-    }
-
-    public Integer getChunkIndex() {
-        return chunkIndex;
-    }
-
-    public void setChunkIndex(Integer chunkIndex) {
-        this.chunkIndex = chunkIndex;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public Integer getTokenEstimate() {
-        return tokenEstimate;
-    }
-
-    public void setTokenEstimate(Integer tokenEstimate) {
-        this.tokenEstimate = tokenEstimate;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
 }

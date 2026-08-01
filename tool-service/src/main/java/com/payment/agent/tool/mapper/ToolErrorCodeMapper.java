@@ -1,8 +1,8 @@
 package com.payment.agent.tool.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.payment.agent.tool.domain.entity.ToolErrorCodeEntity;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * @author AI Enterprise Knowledge Hub Team
@@ -10,5 +10,10 @@ import org.apache.ibatis.annotations.Mapper;
  * @description 错误码工具数据访问。
  */
 @Mapper
-public interface ToolErrorCodeMapper extends BaseMapper<ToolErrorCodeEntity> {
+public interface ToolErrorCodeMapper {
+
+    /**
+     * 按错误码查询启用中的错误码工具数据。
+     */
+    ToolErrorCodeEntity selectActiveByErrorCode(@Param("errorCode") String errorCode);
 }

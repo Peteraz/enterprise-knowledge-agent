@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.tool.mapper.ToolErrorCodeMapper">
+
+    <!-- 错误码工具数据的字段映射。 -->
+    <resultMap id="ToolErrorCodeResultMap" type="com.payment.agent.tool.domain.entity.ToolErrorCodeEntity">
+        <id column="id" property="id"/>
+        <result column="error_code" property="errorCode"/>
+        <result column="description" property="description"/>
+        <result column="reason" property="reason"/>
+        <result column="suggestion" property="suggestion"/>
+        <result column="escalation_policy" property="escalationPolicy"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <!-- 按错误码查询启用中的错误码工具数据。 -->
+    <select id="selectActiveByErrorCode" resultMap="ToolErrorCodeResultMap">
+        SELECT id, error_code, description, reason, suggestion, escalation_policy, status
+        FROM tool_error_code
+        WHERE error_code = #{errorCode}
+          AND status = 1
+        LIMIT 1
+    </select>
+</mapper>

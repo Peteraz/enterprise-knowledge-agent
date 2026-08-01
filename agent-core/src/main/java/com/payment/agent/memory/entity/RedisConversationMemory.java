@@ -3,12 +3,14 @@ package com.payment.agent.memory.entity;
 import com.payment.agent.memory.dto.MemoryMessageDto;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Data;
 
 /**
  * @author Payment Agent Team
  * @since 0.0.1
  * @description Redis short-term conversation memory snapshot.
  */
+@Data
 public class RedisConversationMemory {
 
     private String conversationId;
@@ -37,38 +39,6 @@ public class RedisConversationMemory {
         this.updatedTime = updatedTime;
     }
 
-    public String getConversationId() {
-        return conversationId;
-    }
-
-    public void setConversationId(String conversationId) {
-        this.conversationId = conversationId;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    public Long getSpaceId() {
-        return spaceId;
-    }
-
-    public void setSpaceId(Long spaceId) {
-        this.spaceId = spaceId;
-    }
-
-    public String getSummary() {
-        return summary;
-    }
-
-    public void setSummary(String summary) {
-        this.summary = summary;
-    }
-
     public List<MemoryMessageDto> getRecentMessages() {
         return recentMessages;
     }
@@ -77,11 +47,4 @@ public class RedisConversationMemory {
         this.recentMessages = recentMessages == null ? new ArrayList<>() : new ArrayList<>(recentMessages);
     }
 
-    public String getUpdatedTime() {
-        return updatedTime;
-    }
-
-    public void setUpdatedTime(String updatedTime) {
-        this.updatedTime = updatedTime;
-    }
 }

@@ -1,6 +1,5 @@
 package com.payment.agent.tool.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.payment.agent.tool.domain.entity.ToolErrorCodeEntity;
 import com.payment.agent.tool.domain.entity.ToolOrderEntity;
 import com.payment.agent.tool.domain.model.ErrorCodeToolResult;
@@ -20,8 +19,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class PaymentToolServiceImpl implements PaymentToolService {
 
-    private static final int ENABLED_STATUS = 1;
-
     private final ToolOrderMapper toolOrderMapper;
     private final ToolErrorCodeMapper toolErrorCodeMapper;
 
@@ -35,10 +32,7 @@ public class PaymentToolServiceImpl implements PaymentToolService {
     public OrderToolResult queryOrder(
             @ToolParam(description = "Payment order number, for example 10086") String orderNo
     ) {
-        ToolOrderEntity order = toolOrderMapper.selectOne(new QueryWrapper<ToolOrderEntity>()
-                .eq("order_no", orderNo)
-                .eq("status", ENABLED_STATUS)
-                .last("limit 1"));
+        ToolOrderEntity order = toolOrderMapper.selectActiveByOrderNo(orderNo);
         if (order == null) {
             return new OrderToolResult(
                     orderNo,
@@ -66,10 +60,7 @@ public class PaymentToolServiceImpl implements PaymentToolService {
     public ErrorCodeToolResult queryErrorCode(
             @ToolParam(description = "Payment channel error code") String code
     ) {
-        ToolErrorCodeEntity errorCode = toolErrorCodeMapper.selectOne(new QueryWrapper<ToolErrorCodeEntity>()
-                .eq("error_code", code)
-                .eq("status", ENABLED_STATUS)
-                .last("limit 1"));
+        ToolErrorCodeEntity errorCode = toolErrorCodeMapper.selectActiveByErrorCode(code);
         if (errorCode == null) {
             return new ErrorCodeToolResult(
                     code,

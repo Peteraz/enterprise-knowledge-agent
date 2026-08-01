@@ -7,7 +7,6 @@ import com.payment.agent.knowledge.domain.entity.KbSpace;
 import com.payment.agent.knowledge.mapper.KbDocumentChunkMapper;
 import com.payment.agent.knowledge.mapper.KbDocumentMapper;
 import com.payment.agent.knowledge.mapper.KbSpaceMapper;
-import com.payment.agent.memory.entity.MessageEntity;
 import com.payment.agent.memory.mapper.MessageMapper;
 import com.payment.agent.rag.config.RagProperties;
 import com.payment.agent.system.api.response.ConnectionStatusResponse;
@@ -86,7 +85,7 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
                 .eq(scoped, KbDocument::getSpaceId, spaceId));
         Long chunkCount = kbDocumentChunkMapper.selectCount(new LambdaQueryWrapper<KbDocumentChunk>()
                 .eq(scoped, KbDocumentChunk::getSpaceId, spaceId));
-        Long messageCount = messageMapper.selectCount(new LambdaQueryWrapper<MessageEntity>());
+        Long messageCount = messageMapper.countAll();
         Long tokenUsage = sumTokenUsage();
         Long todayRequestCount = countMessagesSince(LocalDate.now().atStartOfDay());
         return new DashboardMetricsResponse(
@@ -127,16 +126,11 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
     }
 
     private Long sumTokenUsage() {
-        return messageMapper.selectList(new LambdaQueryWrapper<MessageEntity>()).stream()
-                .map(MessageEntity::getTokenCount)
-                .filter(value -> value != null && value > 0)
-                .mapToLong(Integer::longValue)
-                .sum();
+        return messageMapper.sumTokenCount();
     }
 
     private Long countMessagesSince(LocalDateTime startTime) {
-        return messageMapper.selectCount(new LambdaQueryWrapper<MessageEntity>()
-                .ge(MessageEntity::getCreatedTime, startTime));
+        return messageMapper.countCreatedSince(startTime);
     }
 
     private List<DashboardMetricsResponse.TrendPoint> buildSevenDayTrend() {
@@ -144,9 +138,7 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
         LocalDate today = LocalDate.now();
         for (int index = 6; index >= 0; index--) {
             LocalDate date = today.minusDays(index);
-            Long count = messageMapper.selectCount(new LambdaQueryWrapper<MessageEntity>()
-                    .ge(MessageEntity::getCreatedTime, date.atStartOfDay())
-                    .lt(MessageEntity::getCreatedTime, date.plusDays(1).atStartOfDay()));
+            Long count = messageMapper.countCreatedBetween(date.atStartOfDay(), date.plusDays(1).atStartOfDay());
             points.add(new DashboardMetricsResponse.TrendPoint(date.toString(), count));
         }
         return points;

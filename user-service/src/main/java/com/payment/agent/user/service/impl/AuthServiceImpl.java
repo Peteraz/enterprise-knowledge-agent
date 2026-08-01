@@ -1,6 +1,7 @@
 package com.payment.agent.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.user.api.request.LoginRequest;
@@ -70,6 +71,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         SysUser user = new SysUser();
+        user.setId(IdWorker.getId());
         user.setUsername(request.username());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setDisplayName(request.displayName());
@@ -78,6 +80,7 @@ public class AuthServiceImpl implements AuthService {
         sysUserMapper.insert(user);
 
         SysUserRole userRole = new SysUserRole();
+        userRole.setId(IdWorker.getId());
         userRole.setUserId(user.getId());
         userRole.setRoleId(role.getId());
         sysUserRoleMapper.insert(userRole);

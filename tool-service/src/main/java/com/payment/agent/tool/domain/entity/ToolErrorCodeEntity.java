@@ -1,85 +1,48 @@
 package com.payment.agent.tool.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
 
 /**
  * @author AI Enterprise Knowledge Hub Team
- * @since 0.0.1
  * @description 工具调用使用的错误码知识字典。
+ * @since 0.0.1
  */
-@TableName("tool_error_code")
+@Data
 public class ToolErrorCodeEntity {
 
-    @TableId(type = IdType.ASSIGN_ID)
+    /**
+     * 错误码工具数据主键。
+     */
     private Long id;
 
+    /**
+     * 支付渠道错误码。
+     */
     private String errorCode;
 
+    /**
+     * 错误现象描述。
+     */
     private String description;
 
+    /**
+     * 错误原因。
+     */
     private String reason;
 
+    /**
+     * 处理建议。
+     */
     private String suggestion;
 
+    /**
+     * 升级处理策略。
+     */
     private String escalationPolicy;
 
+    /**
+     * 数据状态：1 启用，0 停用。
+     */
     private Integer status;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getErrorCode() {
-        return errorCode;
-    }
-
-    public void setErrorCode(String errorCode) {
-        this.errorCode = errorCode;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public String getReason() {
-        return reason;
-    }
-
-    public void setReason(String reason) {
-        this.reason = reason;
-    }
-
-    public String getSuggestion() {
-        return suggestion;
-    }
-
-    public void setSuggestion(String suggestion) {
-        this.suggestion = suggestion;
-    }
-
-    public String getEscalationPolicy() {
-        return escalationPolicy;
-    }
-
-    public void setEscalationPolicy(String escalationPolicy) {
-        this.escalationPolicy = escalationPolicy;
-    }
-
-    public Integer getStatus() {
-        return status;
-    }
-
-    public void setStatus(Integer status) {
-        this.status = status;
-    }
 }

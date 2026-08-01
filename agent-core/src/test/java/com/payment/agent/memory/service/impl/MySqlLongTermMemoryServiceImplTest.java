@@ -88,7 +88,7 @@ class MySqlLongTermMemoryServiceImplTest {
         );
         MessageEntity message = new MessageEntity();
         message.setContent("hello");
-        when(messageMapper.selectList(any())).thenReturn(List.of(message));
+        when(messageMapper.selectByConversationId(2001L)).thenReturn(List.of(message));
 
         List<MessageEntity> messages = memoryService.listHistoryMessages(2001L);
 
@@ -115,7 +115,7 @@ class MySqlLongTermMemoryServiceImplTest {
         ConversationEntity conversation = new ConversationEntity();
         conversation.setId(2001L);
         conversation.setUserId(1001L);
-        when(conversationMapper.selectList(any())).thenReturn(List.of(conversation));
+        when(conversationMapper.selectActiveByUserId(1001L, "refund")).thenReturn(List.of(conversation));
 
         List<ConversationEntity> conversations = memoryService.listConversations(1001L, "refund");
 
@@ -152,8 +152,7 @@ class MySqlLongTermMemoryServiceImplTest {
 
         memoryService.deleteConversation(1001L, 2001L);
 
-        var captor = ArgumentCaptor.forClass(ConversationEntity.class);
-        verify(conversationMapper).updateById(captor.capture());
-        assertEquals(2, captor.getValue().getStatus());
+        verify(conversationMapper).updateStatusById(org.mockito.ArgumentMatchers.eq(2001L),
+                org.mockito.ArgumentMatchers.eq(2), any());
     }
 }
