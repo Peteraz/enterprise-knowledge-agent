@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.user.mapper.SysUserMapper">
+
+    <!-- 系统用户实体字段映射。 -->
+    <resultMap id="SysUserResultMap" type="com.payment.agent.user.domain.entity.SysUser">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="display_name" property="displayName"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <!-- 按用户名查询未逻辑删除的用户。 -->
+    <select id="selectByUsername" resultMap="SysUserResultMap">
+        SELECT *
+        FROM sys_user
+        WHERE username = #{username} AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 按主键查询未逻辑删除的用户。 -->
+    <select id="selectById" resultMap="SysUserResultMap">
+        SELECT *
+        FROM sys_user
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 新增系统用户。 -->
+    <insert id="insert" parameterType="com.payment.agent.user.domain.entity.SysUser">
+        INSERT INTO sys_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="username != null">username,</if>
+            <if test="passwordHash != null">password_hash,</if>
+            <if test="displayName != null">display_name,</if>
+            <if test="email != null">email,</if>
+            <if test="status != null">status,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="username != null">#{username},</if>
+            <if test="passwordHash != null">#{passwordHash},</if>
+            <if test="displayName != null">#{displayName},</if>
+            <if test="email != null">#{email},</if>
+            <if test="status != null">#{status},</if>
+        </trim>
+    </insert>
+
+    <!-- 查询用户拥有的启用角色编码。 -->
+    <select id="selectRoleCodesByUserId" resultType="java.lang.String">
+        SELECT r.role_code FROM sys_role r
+        INNER JOIN sys_user_role ur ON ur.role_id = r.id AND ur.deleted = 0
+        WHERE ur.user_id = #{userId} AND r.status = 1 AND r.deleted = 0
+    </select>
+
+    <!-- 查询用户拥有的启用权限编码。 -->
+    <select id="selectPermissionCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT p.permission_code FROM sys_permission p
+        INNER JOIN sys_role_permission rp ON rp.permission_id = p.id AND rp.deleted = 0
+        INNER JOIN sys_user_role ur ON ur.role_id = rp.role_id AND ur.deleted = 0
+        WHERE ur.user_id = #{userId} AND p.status = 1 AND p.deleted = 0
+    </select>
+</mapper>

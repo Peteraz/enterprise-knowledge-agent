@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.payment.agent.knowledge.mapper.KbSpaceMapper">
+    <!-- 知识空间字段映射。 -->
+    <resultMap id="KbSpaceMap" type="com.payment.agent.knowledge.domain.entity.KbSpace">
+        <id column="id" property="id"/>
+        <result column="space_name" property="spaceName"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <!-- 按主键查询知识空间。 -->
+    <select id="selectById" resultMap="KbSpaceMap">SELECT * FROM kb_space WHERE
+        id=#{id} AND deleted=0
+    </select>
+
+    <!-- 新增知识空间。 -->
+    <insert id="insert">
+        INSERT INTO kb_space
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="spaceName != null">space_name,</if>
+            <if test="description != null">description,</if>
+            <if test="status != null">status,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="spaceName != null">#{spaceName},</if>
+            <if test="description != null">#{description},</if>
+            <if test="status != null">#{status},</if>
+        </trim>
+    </insert>
+
+    <!-- 更新默认知识空间信息。 -->
+    <update id="update">
+        UPDATE kb_space SET space_name=#{spaceName},description=#{description},status=#{status} WHERE
+        id=#{id}
+    </update>
+
+    <!-- 查询默认空间及用户拥有成员资格的启用空间。 -->
+    <select id="selectAccessibleByUserId" resultMap="KbSpaceMap">
+        SELECT DISTINCT s.id,s.space_name,s.description,s.status FROM kb_space s
+        LEFT JOIN kb_space_member m ON m.space_id=s.id AND m.user_id=#{userId} AND m.status=1 AND m.deleted=0
+        WHERE s.deleted=0 AND s.status=1 AND (s.id=1 OR m.id IS NOT NULL) ORDER BY s.id
+    </select>
+</mapper>

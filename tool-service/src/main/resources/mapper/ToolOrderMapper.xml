@@ -17,8 +17,7 @@
 
     <!-- 按订单号查询启用中的订单工具数据。 -->
     <select id="selectActiveByOrderNo" resultMap="ToolOrderResultMap">
-        SELECT id, order_no, order_status, payment_channel, refund_status,
-               error_code, refund_no, amount_fen, status
+        SELECT *
         FROM tool_order
         WHERE order_no = #{orderNo}
           AND status = 1

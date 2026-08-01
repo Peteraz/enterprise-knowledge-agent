@@ -14,13 +14,29 @@
 
     <!-- 新增一条会话消息。 -->
     <insert id="insert" parameterType="com.payment.agent.memory.entity.MessageEntity">
-        INSERT INTO agent_message (id, conversation_id, role, content, token_count, created_time)
-        VALUES (#{id}, #{conversationId}, #{role}, #{content}, #{tokenCount}, #{createdTime})
+        INSERT INTO agent_message
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="conversationId != null">conversation_id,</if>
+            <if test="role != null">role,</if>
+            <if test="content != null">content,</if>
+            <if test="tokenCount != null">token_count,</if>
+            <if test="createdTime != null">created_time,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="conversationId != null">#{conversationId},</if>
+            <if test="role != null">#{role},</if>
+            <if test="content != null">#{content},</if>
+            <if test="tokenCount != null">#{tokenCount},</if>
+            <if test="createdTime != null">#{createdTime},</if>
+        </trim>
     </insert>
 
     <!-- 按会话主键按创建时间正序查询历史消息。 -->
     <select id="selectByConversationId" resultMap="MessageResultMap">
-        SELECT id, conversation_id, role, content, token_count, created_time
+        SELECT *
         FROM agent_message
         WHERE conversation_id = #{conversationId}
         ORDER BY created_time ASC, id ASC

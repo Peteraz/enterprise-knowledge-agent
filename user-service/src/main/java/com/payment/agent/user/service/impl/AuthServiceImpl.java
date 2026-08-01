@@ -1,6 +1,5 @@
 package com.payment.agent.user.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
@@ -56,16 +55,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserProfileResponse register(RegisterRequest request) {
-        SysUser existingUser = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getUsername, request.username()));
+        SysUser existingUser = sysUserMapper.selectByUsername(request.username());
         if (existingUser != null) {
             throw new BusinessException(ErrorCode.CONFLICT, "Username already exists");
         }
 
         RoleCode roleCode = StringUtils.hasText(request.roleCode()) ? RoleCode.from(request.roleCode()) : RoleCode.OPERATOR;
-        SysRole role = sysRoleMapper.selectOne(new LambdaQueryWrapper<SysRole>()
-                .eq(SysRole::getRoleCode, roleCode.name())
-                .eq(SysRole::getStatus, 1));
+        SysRole role = sysRoleMapper.selectActiveByRoleCode(roleCode.name());
         if (role == null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Role is not initialized: " + roleCode.name());
         }
@@ -90,8 +86,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public TokenResponse login(LoginRequest request) {
-        SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getUsername, request.username()));
+        SysUser user = sysUserMapper.selectByUsername(request.username());
         if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid username or password");
         }

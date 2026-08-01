@@ -15,7 +15,7 @@
 
     <!-- 按错误码查询启用中的错误码工具数据。 -->
     <select id="selectActiveByErrorCode" resultMap="ToolErrorCodeResultMap">
-        SELECT id, error_code, description, reason, suggestion, escalation_policy, status
+        SELECT *
         FROM tool_error_code
         WHERE error_code = #{errorCode}
           AND status = 1

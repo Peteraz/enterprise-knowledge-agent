@@ -1,7 +1,5 @@
 package com.payment.agent.user.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.payment.agent.user.domain.entity.SysRolePermission;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -10,5 +8,5 @@ import org.apache.ibatis.annotations.Mapper;
  * @description Role-permission mapper.
  */
 @Mapper
-public interface SysRolePermissionMapper extends BaseMapper<SysRolePermission> {
+public interface SysRolePermissionMapper {
 }

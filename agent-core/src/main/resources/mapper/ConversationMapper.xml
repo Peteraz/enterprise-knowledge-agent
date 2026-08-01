@@ -14,13 +14,23 @@
 
     <!-- 新增一条会话记录。 -->
     <insert id="insert" parameterType="com.payment.agent.memory.entity.ConversationEntity">
-        INSERT INTO agent_conversation (id, user_id, title, status, created_time, updated_time)
-        VALUES (#{id}, #{userId}, #{title}, #{status}, #{createdTime}, #{updatedTime})
+        INSERT INTO agent_conversation
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if><if test="userId != null">user_id,</if>
+            <if test="title != null">title,</if><if test="status != null">status,</if>
+            <if test="createdTime != null">created_time,</if><if test="updatedTime != null">updated_time,</if>
+        </trim>
+        VALUES
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if><if test="userId != null">#{userId},</if>
+            <if test="title != null">#{title},</if><if test="status != null">#{status},</if>
+            <if test="createdTime != null">#{createdTime},</if><if test="updatedTime != null">#{updatedTime},</if>
+        </trim>
     </insert>
 
     <!-- 查询用户的活跃会话，支持按标题模糊查询。 -->
     <select id="selectActiveByUserId" resultMap="ConversationResultMap">
-        SELECT id, user_id, title, status, created_time, updated_time
+        SELECT *
         FROM agent_conversation
         WHERE user_id = #{userId}
           AND status = 1
@@ -32,7 +42,7 @@
 
     <!-- 按主键查询会话。 -->
     <select id="selectById" resultMap="ConversationResultMap">
-        SELECT id, user_id, title, status, created_time, updated_time
+        SELECT *
         FROM agent_conversation
         WHERE id = #{id}
     </select>

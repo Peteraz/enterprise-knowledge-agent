@@ -1,6 +1,5 @@
 package com.payment.agent.knowledge.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.knowledge.domain.entity.KbSpace;
@@ -9,7 +8,6 @@ import com.payment.agent.knowledge.mapper.KbSpaceMemberMapper;
 import com.payment.agent.knowledge.mapper.KbSpaceMapper;
 import com.payment.agent.knowledge.service.KnowledgeSpaceService;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,20 +49,7 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     public List<KbSpace> listAccessibleSpaces(Long userId) {
         validateUser(userId);
         ensureDefaultSpace();
-        List<Long> memberSpaceIds = kbSpaceMemberMapper.selectList(new LambdaQueryWrapper<KbSpaceMember>()
-                        .eq(KbSpaceMember::getUserId, userId)
-                        .eq(KbSpaceMember::getStatus, ACTIVE_STATUS))
-                .stream()
-                .map(KbSpaceMember::getSpaceId)
-                .filter(Objects::nonNull)
-                .toList();
-
-        return kbSpaceMapper.selectList(new LambdaQueryWrapper<KbSpace>()
-                .eq(KbSpace::getStatus, ACTIVE_STATUS)
-                .and(wrapper -> wrapper
-                        .eq(KbSpace::getId, DEFAULT_SPACE_ID)
-                        .or(!memberSpaceIds.isEmpty(), item -> item.in(KbSpace::getId, memberSpaceIds)))
-                .orderByAsc(KbSpace::getId));
+        return kbSpaceMapper.selectAccessibleByUserId(userId);
     }
 
     @Override
@@ -104,11 +89,7 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     }
 
     private KbSpaceMember activeMember(Long userId, Long spaceId) {
-        return kbSpaceMemberMapper.selectOne(new LambdaQueryWrapper<KbSpaceMember>()
-                .eq(KbSpaceMember::getUserId, userId)
-                .eq(KbSpaceMember::getSpaceId, spaceId)
-                .eq(KbSpaceMember::getStatus, ACTIVE_STATUS)
-                .last("limit 1"));
+        return kbSpaceMemberMapper.selectActiveByUserIdAndSpaceId(userId, spaceId);
     }
 
     private void validateUser(Long userId) {
@@ -132,7 +113,7 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
             changed = true;
         }
         if (changed) {
-            kbSpaceMapper.updateById(existingSpace);
+            kbSpaceMapper.update(existingSpace);
         }
         return existingSpace;
     }
