@@ -10,9 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Elasticsearch low-level REST client configuration for vector operations.
+ * Elasticsearch 客户端配置类。
  */
 @Configuration
 @EnableConfigurationProperties(RagProperties.class)

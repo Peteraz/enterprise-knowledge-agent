@@ -8,9 +8,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 支持重叠窗口和句子边界优先的文本切分器。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：支持重叠窗口和句子边界优先的文本切分器。
  */
 @Service
 public class WindowTextChunker implements TextChunker {

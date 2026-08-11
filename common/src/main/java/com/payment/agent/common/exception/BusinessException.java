@@ -1,9 +1,7 @@
 package com.payment.agent.common.exception;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Base business exception.
+ * 业务异常类型。
  */
 public class BusinessException extends RuntimeException {
 

@@ -1,22 +1,30 @@
 package com.payment.agent.agent.api.request;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Agent chat request.
+ * 智能体聊天请求参数。
  */
-public record AgentChatRequest(
-        @NotBlank
-        String message,
+@Data
+public class AgentChatRequest {
 
-        Long spaceId,
+    @NotBlank
+    private String message;
 
-        Long conversationId
-) {
+    private Long spaceId;
+    private Long conversationId;
+
+    public AgentChatRequest() {
+    }
 
     public AgentChatRequest(String message, Long spaceId) {
         this(message, spaceId, null);
+    }
+
+    public AgentChatRequest(String message, Long spaceId, Long conversationId) {
+        this.message = message;
+        this.spaceId = spaceId;
+        this.conversationId = conversationId;
     }
 }

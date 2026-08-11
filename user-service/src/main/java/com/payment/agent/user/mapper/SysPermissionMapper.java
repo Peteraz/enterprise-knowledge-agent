@@ -3,9 +3,7 @@ package com.payment.agent.user.mapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
- * @author Payment Agent Team
- * @description Permission mapper.
- * @since 0.0.1
+ * 系统权限数据访问接口。
  */
 @Mapper
 public interface SysPermissionMapper {

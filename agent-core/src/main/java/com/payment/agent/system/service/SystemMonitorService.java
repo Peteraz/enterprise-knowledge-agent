@@ -5,9 +5,7 @@ import com.payment.agent.system.api.response.DashboardMetricsResponse;
 import com.payment.agent.system.api.response.RuntimeSettingsResponse;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Read-only system monitoring service.
+ * 系统监控服务接口。
  */
 public interface SystemMonitorService {
 

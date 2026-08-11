@@ -4,9 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description JWT configuration properties.
+ * JWT配置属性。
  */
 @ConfigurationProperties(prefix = "payment-agent.security.jwt")
 public class JwtProperties {

@@ -5,9 +5,7 @@ import com.payment.agent.knowledge.api.response.KnowledgeDocumentResponse;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Knowledge document query service for management UI.
+ * 知识文档查询服务接口。
  */
 public interface KnowledgeDocumentQueryService {
 

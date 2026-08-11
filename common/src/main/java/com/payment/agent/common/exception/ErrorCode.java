@@ -1,9 +1,7 @@
 package com.payment.agent.common.exception;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Shared business error codes.
+ * 业务错误码定义。
  */
 public final class ErrorCode {
 

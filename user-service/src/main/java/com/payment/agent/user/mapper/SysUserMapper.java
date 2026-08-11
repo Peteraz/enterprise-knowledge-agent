@@ -8,9 +8,9 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * @author Payment Agent Team
- * @description 系统用户数据访问接口。
- * @since 0.0.1
+ * 作者：支付智能体团队
+ * 说明：系统用户数据访问接口。
+ * 版本：0.0.1
  */
 @Mapper
 public interface SysUserMapper {

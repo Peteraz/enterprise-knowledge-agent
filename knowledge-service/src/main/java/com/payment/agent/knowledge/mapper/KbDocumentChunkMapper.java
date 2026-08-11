@@ -7,9 +7,9 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @description 知识文档分片数据访问接口。
- * @since 0.0.1
+ * 作者：支付智能体团队
+ * 说明：知识文档分片数据访问接口。
+ * 版本：0.0.1
  */
 @Mapper
 public interface KbDocumentChunkMapper {

@@ -3,6 +3,7 @@ package com.payment.agent.mcp.config;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+import com.payment.agent.mcp.tool.McpToolFacade;
 import com.payment.agent.rag.service.RagService;
 import com.payment.agent.tool.mapper.ToolErrorCodeMapper;
 import com.payment.agent.tool.mapper.ToolOrderMapper;
@@ -14,9 +15,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for MCP tool callback registration.
+ * MCP 工具注册配置单元测试。
  */
 class McpToolRegistrationConfigTest {
 
@@ -24,10 +23,10 @@ class McpToolRegistrationConfigTest {
     void paymentToolCallbackProviderShouldExposePaymentTools() {
         McpToolRegistrationConfig config = new McpToolRegistrationConfig();
 
-        var provider = config.paymentToolCallbackProvider(
+        var provider = config.paymentToolCallbackProvider(new McpToolFacade(
                 new PaymentToolServiceImpl(mock(ToolOrderMapper.class), mock(ToolErrorCodeMapper.class)),
                 new KnowledgeToolServiceImpl(mock(RagService.class))
-        );
+        ));
 
         Set<String> toolNames = Arrays.stream(provider.getToolCallbacks())
                 .map(callback -> callback.getToolDefinition().name())

@@ -4,6 +4,12 @@ server:
 spring:
   application:
     name: enterprise-knowledge-mcp-server
+  datasource:
+    # MCP 直接暴露支付工具，因此自行维护数据库连接配置。
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:payment_agent}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:payment_agent}
+    password: ${MYSQL_PASSWORD:payment_agent}
   elasticsearch:
     uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
   ai:
@@ -30,7 +36,16 @@ spring:
           prompt: false
           completion: false
 
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
 payment-agent:
+  mcp:
+    security:
+      api-key: ${MCP_API_KEY:}
+      scopes: ${MCP_SCOPES:MCP_TOOL_EXECUTE,MCP_ORDER_READ,MCP_KNOWLEDGE_READ}
   ai:
     provider: ${PAYMENT_AI_PROVIDER:spring-ai}
     langchain4j:

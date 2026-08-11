@@ -5,9 +5,7 @@ import com.payment.agent.rag.domain.model.VectorDocument;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Vector store contract for knowledge chunks.
+ * 向量存储服务接口。
  */
 public interface VectorStoreService {
 

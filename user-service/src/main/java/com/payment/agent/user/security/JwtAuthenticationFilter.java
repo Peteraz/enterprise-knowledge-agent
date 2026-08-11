@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Converts a valid Bearer JWT into Spring Security authentication.
+ * JWT 认证过滤器。
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -73,8 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private List<SimpleGrantedAuthority> buildAuthorities(AuthenticatedUser user) {
         List<SimpleGrantedAuthority> authorities = new ArrayList<>();
-        user.roleCodes().forEach(roleCode -> authorities.add(new SimpleGrantedAuthority("ROLE_" + roleCode)));
-        user.permissionCodes().forEach(permissionCode -> authorities.add(new SimpleGrantedAuthority(permissionCode)));
+        user.getRoleCodes().forEach(roleCode -> authorities.add(new SimpleGrantedAuthority("ROLE_" + roleCode)));
+        user.getPermissionCodes().forEach(permissionCode -> authorities.add(new SimpleGrantedAuthority(permissionCode)));
         return authorities;
     }
 }

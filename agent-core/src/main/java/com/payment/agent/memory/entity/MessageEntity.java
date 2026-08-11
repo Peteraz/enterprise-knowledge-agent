@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @description Long-term Agent message entity.
- * @since 0.0.1
+ * 消息持久化实体。
  */
 @Data
 public class MessageEntity {

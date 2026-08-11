@@ -5,9 +5,7 @@ import com.payment.agent.memory.entity.MessageEntity;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description MySQL-backed long-term Agent memory service contract.
+ * 长期记忆服务接口。
  */
 public interface LongTermMemoryService {
 

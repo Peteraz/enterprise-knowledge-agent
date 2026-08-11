@@ -16,9 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 基于 MySQL 的长期记忆服务，保存完整 Conversation 和 Message 历史。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：基于 MySQL 的长期记忆服务，保存完整 Conversation 和 Message 历史。
  */
 @Service
 public class MySqlLongTermMemoryServiceImpl implements LongTermMemoryService {

@@ -5,9 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * @author Payment Agent Team
- * @description Role mapper.
- * @since 0.0.1
+ * 系统角色数据访问接口。
  */
 @Mapper
 public interface SysRoleMapper {

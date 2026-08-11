@@ -6,9 +6,7 @@ import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.stereotype.Component;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Fills common audit fields for MyBatis Plus entities.
+ * MyBatis 公共字段填充处理器。
  */
 @Component
 public class MybatisMetaObjectHandler implements MetaObjectHandler {

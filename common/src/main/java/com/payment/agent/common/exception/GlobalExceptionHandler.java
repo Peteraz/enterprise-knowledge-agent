@@ -9,9 +9,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Converts framework and business exceptions to stable API responses.
+ * 全局异常处理器。
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

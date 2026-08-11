@@ -18,9 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for RAG answer generation.
+ * RAG 检索服务实现单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class RagServiceImplTest {

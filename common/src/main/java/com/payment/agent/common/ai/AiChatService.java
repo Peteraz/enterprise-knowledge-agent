@@ -3,9 +3,9 @@ package com.payment.agent.common.ai;
 import java.util.function.Consumer;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 大模型聊天能力抽象，用于隔离 Spring AI、LangChain4j 等具体框架。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：大模型聊天能力抽象，用于隔离 Spring AI、LangChain4j 等具体框架。
  */
 public interface AiChatService {
 

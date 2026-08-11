@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @description Knowledge document metadata.
- * @since 0.0.1
+ * Kb文档数据模型。
  */
 @Data
 public class KbDocument {

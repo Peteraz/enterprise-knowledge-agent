@@ -7,9 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @description Knowledge space mapper.
- * @since 0.0.1
+ * Kb空间数据访问接口。
  */
 @Mapper
 public interface KbSpaceMapper {

@@ -3,9 +3,9 @@ package com.payment.agent.tool.domain.entity;
 import lombok.Data;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @description 工具调用使用的订单查询数据。
- * @since 0.0.1
+ * 作者：支付智能体团队
+ * 说明：工具调用使用的订单查询数据。
+ * 版本：0.0.1
  */
 @Data
 public class ToolOrderEntity {

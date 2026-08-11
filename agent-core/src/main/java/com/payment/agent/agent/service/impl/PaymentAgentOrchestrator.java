@@ -29,9 +29,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 基于 ReAct 思路的企业助手编排器，负责意图识别、工具调用、知识检索和最终回答生成。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：基于 ReAct 思路的企业助手编排器，负责意图识别、工具调用、知识检索和最终回答生成。
  */
 @Service
 public class PaymentAgentOrchestrator implements AgentOrchestrator {
@@ -72,27 +72,27 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
     }
 
     private AgentChatResponse execute(AgentChatRequest request, Consumer<String> onDelta) {
-        // 每次请求都生成一份运行状态，前端可以据此展示 Agent 的思考、行动和观察过程。
-        AgentRunState state = new AgentRunState(request.message(), request.spaceId());
+        // 每次请求都生成一份运行状态，前端可以据此展示智能体的思考、行动和观察过程。
+        AgentRunState state = new AgentRunState(request.getMessage(), request.getSpaceId());
         agentStateRepository.save(state);
         state.addStep(AgentStepType.THOUGHT, "START", "Create an Agent run and start intent recognition.");
         Optional<Long> currentUserId = currentUserId();
         List<MemoryMessageDto> recentContext = loadRecentContext(request, currentUserId);
         persistUserMessage(request, currentUserId);
 
-        String intent = recognizeIntent(request.message());
+        String intent = recognizeIntent(request.getMessage());
         state.setIntent(intent);
         state.setStatus(AgentRunStatus.INTENT_RECOGNIZED);
         state.addStep(AgentStepType.THOUGHT, "IntentRecognition", "Recognized intent: " + intent);
 
-        boolean needTools = needTools(request.message(), intent);
+        boolean needTools = needTools(request.getMessage(), intent);
         state.addStep(
                 AgentStepType.THOUGHT,
                 "ToolDecision",
                 needTools ? "The question needs payment domain tools." : "The question can be answered by knowledge search."
         );
 
-        String orderNo = extractOrderNo(request.message());
+        String orderNo = extractOrderNo(request.getMessage());
         OrderToolResult order = null;
         ErrorCodeToolResult errorCode = null;
         if (needTools) {
@@ -109,16 +109,16 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         }
 
         // 将工具观察结果拼回检索关键词，帮助 RAG 从 SOP 中召回更贴近当前问题的处理规则。
-        String keyword = buildKnowledgeKeyword(request.message(), order, errorCode);
+        String keyword = buildKnowledgeKeyword(request.getMessage(), order, errorCode);
         state.addStep(AgentStepType.ACTION, "searchKnowledge", "Call searchKnowledge(keyword=" + keyword + ")");
-        KnowledgeToolResult knowledge = knowledgeToolService.searchKnowledge(keyword, request.spaceId());
+        KnowledgeToolResult knowledge = knowledgeToolService.searchKnowledge(keyword, request.getSpaceId());
         state.addStep(AgentStepType.OBSERVATION, "KnowledgeObservation", summarizeHits(knowledge.hits()));
         state.setStatus(AgentRunStatus.RAG_RETRIEVED);
 
         AgentContext context = new AgentContext(orderNo, order, errorCode, knowledge.hits());
         state.addStep(AgentStepType.THOUGHT, "FinalReasoning", "Synthesize tool observations and SOP evidence.");
         // 最终回答只基于工具观察和知识库证据生成，避免模型脱离企业数据自由发挥。
-        String answer = summarize(request.message(), intent, context, recentContext, onDelta);
+        String answer = summarize(request.getMessage(), intent, context, recentContext, onDelta);
         state.setAnswer(answer);
         state.setStatus(AgentRunStatus.COMPLETED);
         state.addStep(AgentStepType.OBSERVATION, "FinalAnswer", answer);
@@ -243,32 +243,32 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
     }
 
     private List<MemoryMessageDto> loadRecentContext(AgentChatRequest request, Optional<Long> currentUserId) {
-        if (currentUserId.isEmpty() || request.conversationId() == null) {
+        if (currentUserId.isEmpty() || request.getConversationId() == null) {
             return List.of();
         }
-        longTermMemoryService.getConversation(currentUserId.get(), request.conversationId());
-        return memoryService.getRecentContext(String.valueOf(request.conversationId()), 5);
+        longTermMemoryService.getConversation(currentUserId.get(), request.getConversationId());
+        return memoryService.getRecentContext(String.valueOf(request.getConversationId()), 5);
     }
 
     private void persistUserMessage(AgentChatRequest request, Optional<Long> currentUserId) {
-        if (currentUserId.isEmpty() || request.conversationId() == null) {
+        if (currentUserId.isEmpty() || request.getConversationId() == null) {
             return;
         }
         Long userId = currentUserId.get();
-        Long spaceId = normalizeSpaceId(request.spaceId());
-        String conversationId = String.valueOf(request.conversationId());
-        longTermMemoryService.saveUserMessage(request.conversationId(), request.message(), estimateTokenCount(request.message()));
-        memoryService.saveUserMessage(userId, spaceId, conversationId, request.message());
+        Long spaceId = normalizeSpaceId(request.getSpaceId());
+        String conversationId = String.valueOf(request.getConversationId());
+        longTermMemoryService.saveUserMessage(request.getConversationId(), request.getMessage(), estimateTokenCount(request.getMessage()));
+        memoryService.saveUserMessage(userId, spaceId, conversationId, request.getMessage());
     }
 
     private void persistAssistantMessage(AgentChatRequest request, Optional<Long> currentUserId, String answer) {
-        if (currentUserId.isEmpty() || request.conversationId() == null || !StringUtils.hasText(answer)) {
+        if (currentUserId.isEmpty() || request.getConversationId() == null || !StringUtils.hasText(answer)) {
             return;
         }
         Long userId = currentUserId.get();
-        Long spaceId = normalizeSpaceId(request.spaceId());
-        String conversationId = String.valueOf(request.conversationId());
-        longTermMemoryService.saveAssistantMessage(request.conversationId(), answer, estimateTokenCount(answer));
+        Long spaceId = normalizeSpaceId(request.getSpaceId());
+        String conversationId = String.valueOf(request.getConversationId());
+        longTermMemoryService.saveAssistantMessage(request.getConversationId(), answer, estimateTokenCount(answer));
         memoryService.saveAssistantMessage(userId, spaceId, conversationId, answer);
     }
 
@@ -277,7 +277,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
             return Optional.empty();
         }
-        return Optional.of(user.userId());
+        return Optional.of(user.getUserId());
     }
 
     private Long normalizeSpaceId(Long spaceId) {

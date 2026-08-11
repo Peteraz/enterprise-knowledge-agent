@@ -3,9 +3,7 @@ package com.payment.agent.tool.service;
 import com.payment.agent.tool.domain.model.KnowledgeToolResult;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Knowledge search tool available to Agent and MCP.
+ * 知识工具服务接口。
  */
 public interface KnowledgeToolService {
 

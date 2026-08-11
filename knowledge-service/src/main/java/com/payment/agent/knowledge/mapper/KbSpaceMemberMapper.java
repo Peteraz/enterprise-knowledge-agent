@@ -5,7 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * 知识空间成员关系 Mapper。
+ * 知识空间成员关系数据访问接口。
  */
 @Mapper
 public interface KbSpaceMemberMapper {

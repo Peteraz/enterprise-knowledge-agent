@@ -27,9 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for enterprise assistant orchestration.
+ * 支付智能体编排器单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class PaymentAgentOrchestratorTest {

@@ -1,9 +1,29 @@
 package com.payment.agent.knowledge.domain.model;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Clean text chunk before persistence and embedding.
+ * 文本分块数据模型。
  */
-public record TextChunk(Integer index, String content, Integer tokenEstimate) {
+public class TextChunk {
+
+    private final Integer index;
+    private final String content;
+    private final Integer tokenEstimate;
+
+    public TextChunk(Integer index, String content, Integer tokenEstimate) {
+        this.index = index;
+        this.content = content;
+        this.tokenEstimate = tokenEstimate;
+    }
+
+    public Integer getIndex() {
+        return index;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public Integer getTokenEstimate() {
+        return tokenEstimate;
+    }
 }

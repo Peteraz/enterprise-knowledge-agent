@@ -17,9 +17,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @author Payment Agent Team
- * @description MyBatis Plus implementation for knowledge document management.
- * @since 0.0.1
+ * 知识文档查询服务实现。
  */
 @Service
 public class KnowledgeDocumentQueryServiceImpl implements KnowledgeDocumentQueryService {

@@ -6,9 +6,7 @@ import java.util.List;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Redis short-term conversation memory snapshot.
+ * Redis 会话记忆数据模型。
  */
 @Data
 public class RedisConversationMemory {

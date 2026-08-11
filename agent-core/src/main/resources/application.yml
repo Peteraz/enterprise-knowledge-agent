@@ -6,6 +6,11 @@ server:
 spring:
   application:
     name: ai-enterprise-knowledge-hub
+  servlet:
+    multipart:
+      # 在文件内容进入控制器前拒绝超出大小限制的请求。
+      max-file-size: ${KNOWLEDGE_UPLOAD_MAX_FILE_SIZE:10MB}
+      max-request-size: ${KNOWLEDGE_UPLOAD_MAX_REQUEST_SIZE:11MB}
   profiles:
     active: dev
   datasource:
@@ -76,15 +81,28 @@ logging:
     com.payment.agent: debug
 
 payment-agent:
-  # AI provider 默认使用 Spring AI；改为 langchain4j 后会启用 LangChain4j 适配器。
+  # AI 提供方默认使用 Spring AI；改为 langchain4j 后会启用 LangChain4j 适配器。
   ai:
     provider: ${PAYMENT_AI_PROVIDER:spring-ai}
+    execution:
+      # AI 网络调用使用独立的有界线程池；单次调用超时后会中断并释放等待方。
+      core-pool-size: ${AI_CALL_CORE_POOL_SIZE:4}
+      max-pool-size: ${AI_CALL_MAX_POOL_SIZE:8}
+      queue-capacity: ${AI_CALL_QUEUE_CAPACITY:100}
+      call-timeout: ${AI_CALL_TIMEOUT:PT60S}
     langchain4j:
       api-key: ${LANGCHAIN4J_API_KEY:${OPENAI_API_KEY:dummy-key}}
       base-url: ${LANGCHAIN4J_BASE_URL:${OPENAI_BASE_URL:https://api.openai.com/v1}}
       chat-model: ${LANGCHAIN4J_CHAT_MODEL:${OPENAI_CHAT_MODEL:gpt-4o-mini}}
       embedding-model: ${LANGCHAIN4J_EMBEDDING_MODEL:${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}}
       temperature: ${LANGCHAIN4J_TEMPERATURE:0.7}
+  agent:
+    streaming:
+      # SSE 与 AI 调用使用不同线程池，客户端断连或超时会取消对应任务。
+      core-pool-size: ${AGENT_SSE_CORE_POOL_SIZE:4}
+      max-pool-size: ${AGENT_SSE_MAX_POOL_SIZE:8}
+      queue-capacity: ${AGENT_SSE_QUEUE_CAPACITY:100}
+      timeout: ${AGENT_SSE_TIMEOUT:PT90S}
   # RAG 检索配置：控制 ES 向量索引、召回数量、分数阈值和文档切分策略。
   rag:
     index-name: kb_document_chunk_index
@@ -104,6 +122,16 @@ payment-agent:
     redis:
       ttl: ${MEMORY_REDIS_TTL:PT24H}
       max-messages: ${MEMORY_REDIS_MAX_MESSAGES:20}
+  knowledge:
+    upload:
+      max-file-size-bytes: ${KNOWLEDGE_UPLOAD_MAX_FILE_BYTES:10485760}
+      max-file-name-length: 128
+      max-extracted-text-characters: ${KNOWLEDGE_UPLOAD_MAX_TEXT_CHARS:200000}
+      max-chunk-count: ${KNOWLEDGE_UPLOAD_MAX_CHUNKS:500}
+      max-tag-count: 20
+      max-tag-length: 32
+      max-zip-entries: 1000
+      max-zip-uncompressed-bytes: ${KNOWLEDGE_UPLOAD_MAX_EXPANDED_BYTES:52428800}
   security:
     jwt:
       issuer: ai-enterprise-knowledge-hub

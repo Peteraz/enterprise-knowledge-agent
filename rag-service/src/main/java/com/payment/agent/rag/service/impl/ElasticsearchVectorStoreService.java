@@ -30,9 +30,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 基于 Elasticsearch dense_vector 的知识分块向量存储实现。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：基于 Elasticsearch dense_vector 的知识分块向量存储实现。
  */
 @Service
 public class ElasticsearchVectorStoreService implements VectorStoreService {
@@ -156,23 +156,23 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
     }
 
     private void upsertOne(VectorDocument document) {
-        validateDimensions(document.vector());
+        validateDimensions(document.getVector());
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("chunk_id", String.valueOf(document.chunkId()));
-        payload.put("document_id", String.valueOf(document.documentId()));
-        payload.put("space_id", String.valueOf(document.spaceId()));
-        payload.put("title", document.title());
-        payload.put("content", document.content());
-        payload.put("content_vector", toFloatList(document.vector()));
-        payload.put("doc_type", document.docType());
-        payload.put("tags", document.tags());
+        payload.put("chunk_id", String.valueOf(document.getChunkId()));
+        payload.put("document_id", String.valueOf(document.getDocumentId()));
+        payload.put("space_id", String.valueOf(document.getSpaceId()));
+        payload.put("title", document.getTitle());
+        payload.put("content", document.getContent());
+        payload.put("content_vector", toFloatList(document.getVector()));
+        payload.put("doc_type", document.getDocType());
+        payload.put("tags", document.getTags());
         payload.put("enabled", true);
         payload.put("created_at", Instant.now().toString());
 
         try {
             Request request = new Request(
                     "PUT",
-                    "/" + ragProperties.getIndexName() + "/_doc/" + document.chunkId()
+                    "/" + ragProperties.getIndexName() + "/_doc/" + document.getChunkId()
             );
             request.setEntity(jsonEntity(payload));
             restClient.performRequest(request);

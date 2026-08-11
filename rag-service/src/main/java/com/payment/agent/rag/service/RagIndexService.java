@@ -4,11 +4,11 @@ import com.payment.agent.rag.domain.model.VectorDocument;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Indexing entry used by knowledge ingestion.
+ * RAG索引服务接口。
  */
 public interface RagIndexService {
 
     void indexChunks(List<VectorDocument> documents);
+
+    void deleteDocumentVectors(Long documentId);
 }

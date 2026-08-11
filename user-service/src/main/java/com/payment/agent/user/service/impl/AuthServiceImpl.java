@@ -10,7 +10,6 @@ import com.payment.agent.user.api.response.UserProfileResponse;
 import com.payment.agent.user.domain.entity.SysRole;
 import com.payment.agent.user.domain.entity.SysUser;
 import com.payment.agent.user.domain.entity.SysUserRole;
-import com.payment.agent.user.domain.enums.RoleCode;
 import com.payment.agent.user.domain.enums.UserStatus;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
 import com.payment.agent.user.mapper.SysRoleMapper;
@@ -22,12 +21,9 @@ import java.util.List;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Authentication application service implementation.
+ * 认证服务实现。
  */
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -55,23 +51,22 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserProfileResponse register(RegisterRequest request) {
-        SysUser existingUser = sysUserMapper.selectByUsername(request.username());
+        SysUser existingUser = sysUserMapper.selectByUsername(request.getUsername());
         if (existingUser != null) {
             throw new BusinessException(ErrorCode.CONFLICT, "Username already exists");
         }
 
-        RoleCode roleCode = StringUtils.hasText(request.roleCode()) ? RoleCode.from(request.roleCode()) : RoleCode.OPERATOR;
-        SysRole role = sysRoleMapper.selectActiveByRoleCode(roleCode.name());
+        SysRole role = sysRoleMapper.selectActiveByRoleCode("OPERATOR");
         if (role == null) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "Role is not initialized: " + roleCode.name());
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "Role is not initialized: OPERATOR");
         }
 
         SysUser user = new SysUser();
         user.setId(IdWorker.getId());
-        user.setUsername(request.username());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setDisplayName(request.displayName());
-        user.setEmail(request.email());
+        user.setUsername(request.getUsername());
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setDisplayName(request.getDisplayName());
+        user.setEmail(request.getEmail());
         user.setStatus(UserStatus.ENABLED.getCode());
         sysUserMapper.insert(user);
 
@@ -123,11 +118,11 @@ public class AuthServiceImpl implements AuthService {
 
     private UserProfileResponse toProfile(AuthenticatedUser user) {
         return new UserProfileResponse(
-                user.userId(),
-                user.username(),
-                user.displayName(),
-                user.roleCodes(),
-                user.permissionCodes()
+                user.getUserId(),
+                user.getUsername(),
+                user.getDisplayName(),
+                user.getRoleCodes(),
+                user.getPermissionCodes()
         );
     }
 }

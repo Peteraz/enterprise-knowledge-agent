@@ -7,9 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description MyBatis mapper for Agent messages.
+ * 消息数据访问接口。
  */
 @Mapper
 public interface MessageMapper {

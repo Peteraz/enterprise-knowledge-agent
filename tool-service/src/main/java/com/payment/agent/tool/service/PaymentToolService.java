@@ -4,9 +4,7 @@ import com.payment.agent.tool.domain.model.ErrorCodeToolResult;
 import com.payment.agent.tool.domain.model.OrderToolResult;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Payment domain tools available to the Agent.
+ * 支付工具服务接口。
  */
 public interface PaymentToolService {
 

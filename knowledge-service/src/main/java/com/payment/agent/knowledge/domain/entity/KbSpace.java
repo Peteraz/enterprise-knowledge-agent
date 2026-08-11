@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @description Knowledge base space entity.
- * @since 0.0.1
+ * Kb空间数据模型。
  */
 @Data
 public class KbSpace {

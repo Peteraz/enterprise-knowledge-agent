@@ -7,9 +7,7 @@ import com.payment.agent.rag.config.RagProperties;
 import org.junit.jupiter.api.Test;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for text chunking.
+ * 窗口文本分块器单元测试。
  */
 class WindowTextChunkerTest {
 
@@ -30,7 +28,7 @@ class WindowTextChunkerTest {
         var chunks = chunker.split(text);
 
         assertTrue(chunks.size() > 1);
-        assertTrue(chunks.stream().allMatch(chunk -> chunk.content().length() <= 100));
-        assertFalse(chunks.get(0).content().equals(chunks.get(1).content()));
+        assertTrue(chunks.stream().allMatch(chunk -> chunk.getContent().length() <= 100));
+        assertFalse(chunks.get(0).getContent().equals(chunks.get(1).getContent()));
     }
 }

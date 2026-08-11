@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.payment.agent.knowledge.mapper.KbSpaceMapper">
-    <!-- 知识空间字段映射。 -->
+    <!-- 鐭ヨ瘑绌洪棿瀛楁鏄犲皠銆?-->
     <resultMap id="KbSpaceMap" type="com.payment.agent.knowledge.domain.entity.KbSpace">
         <id column="id" property="id"/>
         <result column="space_name" property="spaceName"/>
@@ -9,12 +9,12 @@
         <result column="status" property="status"/>
     </resultMap>
 
-    <!-- 按主键查询知识空间。 -->
+    <!-- 鎸変富閿煡璇㈢煡璇嗙┖闂淬€?-->
     <select id="selectById" resultMap="KbSpaceMap">SELECT * FROM kb_space WHERE
         id=#{id} AND deleted=0
     </select>
 
-    <!-- 新增知识空间。 -->
+    <!-- 鏂板鐭ヨ瘑绌洪棿銆?-->
     <insert id="insert">
         INSERT INTO kb_space
         <trim prefix="(" suffix=")" suffixOverrides=",">
@@ -32,20 +32,20 @@
         </trim>
     </insert>
 
-    <!-- 更新默认知识空间信息。 -->
+    <!-- 鏇存柊榛樿鐭ヨ瘑绌洪棿淇℃伅銆?-->
     <update id="update">
         UPDATE kb_space SET space_name=#{spaceName},description=#{description},status=#{status} WHERE
         id=#{id}
     </update>
 
-    <!-- 查询默认空间及用户拥有成员资格的启用空间。 -->
+    <!-- 鏌ヨ榛樿绌洪棿鍙婄敤鎴锋嫢鏈夋垚鍛樿祫鏍肩殑鍚敤绌洪棿銆?-->
     <select id="selectAccessibleByUserId" resultMap="KbSpaceMap">
         SELECT DISTINCT s.id,s.space_name,s.description,s.status FROM kb_space s
         LEFT JOIN kb_space_member m ON m.space_id=s.id AND m.user_id=#{userId} AND m.status=1 AND m.deleted=0
-        WHERE s.deleted=0 AND s.status=1 AND (s.id=1 OR m.id IS NOT NULL) ORDER BY s.id
+        WHERE s.deleted=0 AND s.status=1 AND m.id IS NOT NULL ORDER BY s.id
     </select>
 
-    <!-- 统计启用且未逻辑删除的知识空间数量。 -->
+    <!-- 缁熻鍚敤涓旀湭閫昏緫鍒犻櫎鐨勭煡璇嗙┖闂存暟閲忋€?-->
     <select id="countActive" resultType="java.lang.Long">
         SELECT COUNT(*) FROM kb_space WHERE status = 1 AND deleted = 0
     </select>

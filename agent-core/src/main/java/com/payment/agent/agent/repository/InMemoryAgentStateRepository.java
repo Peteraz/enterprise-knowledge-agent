@@ -7,9 +7,7 @@ import java.util.concurrent.ConcurrentMap;
 import org.springframework.stereotype.Repository;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description In-memory Agent state storage for single-node development.
+ * 内存智能体状态仓储。
  */
 @Repository
 public class InMemoryAgentStateRepository implements AgentStateRepository {

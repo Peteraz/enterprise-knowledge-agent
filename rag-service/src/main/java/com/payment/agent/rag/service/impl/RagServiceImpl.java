@@ -17,9 +17,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description RAG 检索增强生成服务，负责知识召回、相关性过滤和答案生成。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：RAG 检索增强生成服务，负责知识召回、相关性过滤和答案生成。
  */
 @Service
 public class RagServiceImpl implements RagService {
@@ -36,16 +36,16 @@ public class RagServiceImpl implements RagService {
 
     @Override
     public KnowledgeSearchResponse search(KnowledgeSearchRequest request) {
-        int topK = request.topK() == null ? ragProperties.getTopK() : request.topK();
-        List<RagSearchResult> results = searchRelevant(request.query(), request.spaceId(), topK);
+        int topK = request.getTopK() == null ? ragProperties.getTopK() : request.getTopK();
+        List<RagSearchResult> results = searchRelevant(request.getQuery(), request.getSpaceId(), topK);
         return new KnowledgeSearchResponse(toHits(results));
     }
 
     @Override
     public ChatResponse answer(ChatRequest request) {
-        int topK = request.topK() == null ? ragProperties.getTopK() : request.topK();
-        List<RagSearchResult> results = searchRelevant(request.question(), request.spaceId(), topK);
-        String prompt = buildPrompt(request.question(), results);
+        int topK = request.getTopK() == null ? ragProperties.getTopK() : request.getTopK();
+        List<RagSearchResult> results = searchRelevant(request.getQuestion(), request.getSpaceId(), topK);
+        String prompt = buildPrompt(request.getQuestion(), results);
         String answer = aiChatService.call(prompt);
         return new ChatResponse(answer, toHits(results));
     }

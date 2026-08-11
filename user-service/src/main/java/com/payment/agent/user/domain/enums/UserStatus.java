@@ -1,9 +1,7 @@
 package com.payment.agent.user.domain.enums;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description User account status.
+ * 用户枚举定义。
  */
 public enum UserStatus {
 

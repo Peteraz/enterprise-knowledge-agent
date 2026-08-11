@@ -3,9 +3,7 @@ package com.payment.agent.user.domain.enums;
 import java.util.Arrays;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Built-in business roles.
+ * 角色编码枚举。
  */
 public enum RoleCode {
 

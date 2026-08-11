@@ -9,9 +9,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Knowledge search tool backed by RAG vector retrieval.
+ * 知识工具服务实现。
  */
 @Service
 public class KnowledgeToolServiceImpl implements KnowledgeToolService {

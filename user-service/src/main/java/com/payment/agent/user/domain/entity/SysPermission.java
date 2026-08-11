@@ -4,9 +4,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description RBAC permission entity.
+ * 系统权限数据模型。
  */
 @Data
 public class SysPermission {

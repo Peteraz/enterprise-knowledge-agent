@@ -6,9 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Keeps Snowflake-style ids safe for JavaScript clients.
+ * Jackson 序列化配置类。
  */
 @Configuration
 public class JacksonConfig {

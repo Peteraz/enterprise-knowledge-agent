@@ -5,9 +5,7 @@ import com.payment.agent.agent.api.response.AgentChatResponse;
 import java.util.function.Consumer;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Agent orchestration service.
+ * 智能体编排服务接口。
  */
 public interface AgentOrchestrator {
 

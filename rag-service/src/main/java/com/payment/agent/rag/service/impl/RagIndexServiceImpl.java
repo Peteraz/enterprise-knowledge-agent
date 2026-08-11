@@ -7,9 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description RAG indexing implementation.
+ * RAG索引服务实现。
  */
 @Service
 public class RagIndexServiceImpl implements RagIndexService {
@@ -23,5 +21,10 @@ public class RagIndexServiceImpl implements RagIndexService {
     @Override
     public void indexChunks(List<VectorDocument> documents) {
         vectorStoreService.upsert(documents);
+    }
+
+    @Override
+    public void deleteDocumentVectors(Long documentId) {
+        vectorStoreService.deleteByDocumentId(documentId);
     }
 }

@@ -5,18 +5,49 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Knowledge vector search request.
+ * 知识检索请求参数。
  */
-public record KnowledgeSearchRequest(
-        @NotBlank
-        String query,
+public class KnowledgeSearchRequest {
 
-        Long spaceId,
+    @NotBlank
+    private String query;
 
-        @Min(1)
-        @Max(20)
-        Integer topK
-) {
+    private Long spaceId;
+
+    @Min(1)
+    @Max(20)
+    private Integer topK;
+
+    public KnowledgeSearchRequest() {
+    }
+
+    public KnowledgeSearchRequest(String query, Long spaceId, Integer topK) {
+        this.query = query;
+        this.spaceId = spaceId;
+        this.topK = topK;
+    }
+
+    public String getQuery() {
+        return query;
+    }
+
+    public void setQuery(String query) {
+        this.query = query;
+    }
+
+    public Long getSpaceId() {
+        return spaceId;
+    }
+
+    public void setSpaceId(Long spaceId) {
+        this.spaceId = spaceId;
+    }
+
+    public Integer getTopK() {
+        return topK;
+    }
+
+    public void setTopK(Integer topK) {
+        this.topK = topK;
+    }
 }

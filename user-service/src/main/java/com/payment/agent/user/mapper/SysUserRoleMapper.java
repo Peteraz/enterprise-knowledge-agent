@@ -4,9 +4,7 @@ import com.payment.agent.user.domain.entity.SysUserRole;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
- * @author Payment Agent Team
- * @description User-role mapper.
- * @since 0.0.1
+ * 系统用户角色数据访问接口。
  */
 @Mapper
 public interface SysUserRoleMapper {

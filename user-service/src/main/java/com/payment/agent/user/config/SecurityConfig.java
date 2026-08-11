@@ -20,9 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Spring Security 6 configuration.
+ * 安全配置类。
  */
 @Configuration
 @EnableMethodSecurity

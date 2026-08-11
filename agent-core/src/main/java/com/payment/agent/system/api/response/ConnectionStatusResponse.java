@@ -1,20 +1,40 @@
 package com.payment.agent.system.api.response;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Connection status response for runtime dependencies.
+ * 连接枚举定义。
  */
-public record ConnectionStatusResponse(
-        ServiceStatus mysql,
-        ServiceStatus redis,
-        ServiceStatus elasticsearch
-) {
+public class ConnectionStatusResponse {
 
-    public record ServiceStatus(
-            String name,
-            String status,
-            String message
-    ) {
+    private final ServiceStatus mysql;
+    private final ServiceStatus redis;
+    private final ServiceStatus elasticsearch;
+
+    public ConnectionStatusResponse(ServiceStatus mysql, ServiceStatus redis, ServiceStatus elasticsearch) {
+        this.mysql = mysql;
+        this.redis = redis;
+        this.elasticsearch = elasticsearch;
+    }
+
+    public ServiceStatus getMysql() { return mysql; }
+    public ServiceStatus getRedis() { return redis; }
+    public ServiceStatus getElasticsearch() { return elasticsearch; }
+
+    /**
+ * 连接枚举定义。
+ */
+    public static class ServiceStatus {
+        private final String name;
+        private final String status;
+        private final String message;
+
+        public ServiceStatus(String name, String status, String message) {
+            this.name = name;
+            this.status = status;
+            this.message = message;
+        }
+
+        public String getName() { return name; }
+        public String getStatus() { return status; }
+        public String getMessage() { return message; }
     }
 }

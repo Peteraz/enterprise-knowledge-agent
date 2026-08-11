@@ -6,7 +6,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * 应用启动后初始化默认知识空间，保证演示环境和本地环境都有可用的 spaceId。
+ * 应用启动后初始化默认知识空间，保证演示环境和本地环境都有可用的空间标识。
  */
 @Component
 public class KnowledgeSpaceInitializer implements ApplicationRunner {

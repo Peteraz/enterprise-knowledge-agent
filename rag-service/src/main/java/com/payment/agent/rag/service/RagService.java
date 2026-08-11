@@ -6,9 +6,7 @@ import com.payment.agent.rag.api.response.ChatResponse;
 import com.payment.agent.rag.api.response.KnowledgeSearchResponse;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description RAG query and answer generation service.
+ * RAG服务接口。
  */
 public interface RagService {
 

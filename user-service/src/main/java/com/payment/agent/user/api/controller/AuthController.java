@@ -18,9 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Authentication REST API.
+ * 认证接口控制器。
  */
 @Validated
 @RestController
@@ -55,11 +53,11 @@ public class AuthController {
     public ApiResult<UserProfileResponse> me(Authentication authentication) {
         AuthenticatedUser user = (AuthenticatedUser) authentication.getPrincipal();
         return ApiResult.success(new UserProfileResponse(
-                user.userId(),
-                user.username(),
-                user.displayName(),
-                user.roleCodes(),
-                user.permissionCodes()
+                user.getUserId(),
+                user.getUsername(),
+                user.getDisplayName(),
+                user.getRoleCodes(),
+                user.getPermissionCodes()
         ));
     }
 }

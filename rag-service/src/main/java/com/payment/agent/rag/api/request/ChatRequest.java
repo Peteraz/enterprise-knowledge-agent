@@ -3,20 +3,29 @@ package com.payment.agent.rag.api.request;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description RAG chat request.
+ * 聊天请求参数。
  */
-public record ChatRequest(
-        @NotBlank
-        String question,
+@Data
+public class ChatRequest {
 
-        Long spaceId,
+    @NotBlank
+    private String question;
 
-        @Min(1)
-        @Max(20)
-        Integer topK
-) {
+    private Long spaceId;
+
+    @Min(1)
+    @Max(20)
+    private Integer topK;
+
+    public ChatRequest() {
+    }
+
+    public ChatRequest(String question, Long spaceId, Integer topK) {
+        this.question = question;
+        this.spaceId = spaceId;
+        this.topK = topK;
+    }
 }

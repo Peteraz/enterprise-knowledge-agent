@@ -1,9 +1,24 @@
 package com.payment.agent.memory.api.request;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @since 0.0.1
- * @description 新建长期会话请求。
+ * 创建会话请求参数。
  */
-public record CreateConversationRequest(String title) {
+public class CreateConversationRequest {
+
+    private String title;
+
+    public CreateConversationRequest() {
+    }
+
+    public CreateConversationRequest(String title) {
+        this.title = title;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
 }

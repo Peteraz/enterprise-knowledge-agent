@@ -11,7 +11,10 @@ import com.payment.agent.memory.entity.ConversationEntity;
 import com.payment.agent.memory.entity.MessageEntity;
 import com.payment.agent.memory.service.LongTermMemoryService;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
+
 import java.util.List;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,11 +25,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @since 0.0.1
- * @description 长期会话历史 API，供前端历史记录与继续聊天使用。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：闀挎湡浼氳瘽鍘嗗彶 API锛屼緵鍓嶇鍘嗗彶璁板綍涓庣户缁亰澶╀娇鐢ㄣ€?
  */
 @RestController
+@PreAuthorize("hasAuthority('chat:use')")
 public class ConversationController {
 
     private final LongTermMemoryService longTermMemoryService;
@@ -36,14 +40,8 @@ public class ConversationController {
     }
 
     @PostMapping("/memory/conversations")
-    public ApiResult<ConversationResponse> createConversation(
-            @RequestBody(required = false) CreateConversationRequest request,
-            Authentication authentication
-    ) {
-        ConversationEntity conversation = longTermMemoryService.createConversation(
-                currentUserId(authentication),
-                request == null ? null : request.title()
-        );
+    public ApiResult<ConversationResponse> createConversation(@RequestBody(required = false) CreateConversationRequest request, Authentication authentication) {
+        ConversationEntity conversation = longTermMemoryService.createConversation(currentUserId(authentication), request == null ? null : request.getTitle());
         return ApiResult.success(toConversationResponse(conversation));
     }
 
@@ -82,7 +80,7 @@ public class ConversationController {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Unauthorized");
         }
-        return user.userId();
+        return user.getUserId();
     }
 
     private ConversationResponse toConversationResponse(ConversationEntity conversation) {

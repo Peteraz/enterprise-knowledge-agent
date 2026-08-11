@@ -3,9 +3,7 @@ package com.payment.agent.user.security;
 import com.payment.agent.user.api.response.TokenResponse;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description JWT lifecycle service.
+ * JWT令牌服务接口。
  */
 public interface JwtTokenService {
 

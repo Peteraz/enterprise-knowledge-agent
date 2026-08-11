@@ -17,9 +17,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description JWT implementation backed by Redis token records.
+ * Redis JWT 令牌服务接口。
  */
 @Service
 public class RedisJwtTokenService implements JwtTokenService {

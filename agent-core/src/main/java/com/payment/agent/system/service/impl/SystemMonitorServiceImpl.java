@@ -23,9 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @description Default read-only system monitoring implementation.
- * @since 0.0.1
+ * 系统监控服务实现。
  */
 @Service
 public class SystemMonitorServiceImpl implements SystemMonitorService {
@@ -109,9 +107,9 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
                 topP,
                 ragProperties.getTopK(),
                 ragProperties.getEmbeddingDimensions(),
-                status.redis().status(),
-                status.elasticsearch().status(),
-                status.mysql().status()
+                status.getRedis().getStatus(),
+                status.getElasticsearch().getStatus(),
+                status.getMysql().getStatus()
         );
     }
 

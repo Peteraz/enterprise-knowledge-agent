@@ -5,9 +5,9 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @since 0.0.1
- * @description 错误码工具数据访问。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：错误码工具数据访问。
  */
 @Mapper
 public interface ToolErrorCodeMapper {

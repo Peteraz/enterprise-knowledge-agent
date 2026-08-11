@@ -1,9 +1,7 @@
 package com.payment.agent.agent.domain.enums;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Agent run lifecycle status.
+ * 智能体运行枚举定义。
  */
 public enum AgentRunStatus {
 

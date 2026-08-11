@@ -6,9 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Agent short-term memory service contract.
+ * 记忆服务接口。
  */
 public interface MemoryService {
 

@@ -20,9 +20,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for Redis conversation memory operations.
+ * Redis 会话记忆仓储单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class RedisConversationMemoryRepositoryTest {

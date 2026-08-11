@@ -4,9 +4,7 @@ import com.payment.agent.agent.domain.model.AgentRunState;
 import java.util.Optional;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Agent state repository.
+ * 智能体状态仓储接口。
  */
 public interface AgentStateRepository {
 

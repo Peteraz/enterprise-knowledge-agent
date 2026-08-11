@@ -1,16 +1,18 @@
 package com.payment.agent.knowledge.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.knowledge.domain.entity.KbSpace;
 import com.payment.agent.knowledge.domain.entity.KbSpaceMember;
 import com.payment.agent.knowledge.mapper.KbSpaceMemberMapper;
 import com.payment.agent.knowledge.mapper.KbSpaceMapper;
 import com.payment.agent.knowledge.service.KnowledgeSpaceService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -18,7 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * 默认知识空间初始化逻辑测试。
+ * 知识空间服务实现单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class KnowledgeSpaceServiceImplTest {
@@ -38,79 +40,73 @@ class KnowledgeSpaceServiceImplTest {
 
         ArgumentCaptor<KbSpace> captor = ArgumentCaptor.forClass(KbSpace.class);
         verify(kbSpaceMapper).insert(captor.capture());
-        KbSpace inserted = captor.getValue();
-        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_ID, inserted.getId());
-        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_NAME, inserted.getSpaceName());
-        assertEquals(1, inserted.getStatus());
+        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_ID, captor.getValue().getId());
+        assertEquals(1, captor.getValue().getStatus());
     }
 
     @Test
-    void ensureDefaultSpaceShouldKeepActiveExistingSpace() {
+    void ensureDefaultSpaceShouldPreserveDisabledExistingSpace() {
         KnowledgeSpaceServiceImpl service = new KnowledgeSpaceServiceImpl(kbSpaceMapper, kbSpaceMemberMapper);
         KbSpace existingSpace = new KbSpace();
         existingSpace.setId(KnowledgeSpaceService.DEFAULT_SPACE_ID);
-        existingSpace.setSpaceName(KnowledgeSpaceService.DEFAULT_SPACE_NAME);
-        existingSpace.setDescription(KnowledgeSpaceService.DEFAULT_SPACE_DESCRIPTION);
-        existingSpace.setStatus(1);
-        when(kbSpaceMapper.selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID)).thenReturn(existingSpace);
-
-        service.ensureDefaultSpace();
-
-        verify(kbSpaceMapper, never()).insert(existingSpace);
-        verify(kbSpaceMapper, never()).update(existingSpace);
-    }
-
-    @Test
-    void ensureDefaultSpaceShouldNormalizeLegacySpace() {
-        KnowledgeSpaceServiceImpl service = new KnowledgeSpaceServiceImpl(kbSpaceMapper, kbSpaceMemberMapper);
-        KbSpace existingSpace = new KbSpace();
-        existingSpace.setId(KnowledgeSpaceService.DEFAULT_SPACE_ID);
-        existingSpace.setSpaceName("支付客服SOP");
-        existingSpace.setDescription("旧默认知识空间");
+        existingSpace.setSpaceName("Retired default space");
+        existingSpace.setDescription("Disabled by an administrator");
         existingSpace.setStatus(0);
         when(kbSpaceMapper.selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID)).thenReturn(existingSpace);
 
         service.ensureDefaultSpace();
 
-        verify(kbSpaceMapper).update(existingSpace);
-        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_NAME, existingSpace.getSpaceName());
-        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_DESCRIPTION, existingSpace.getDescription());
-        assertEquals(1, existingSpace.getStatus());
+        // 启动过程不得将被禁用的默认空间悄然改为启用状态。
+        verify(kbSpaceMapper, never()).insert(existingSpace);
+        verify(kbSpaceMapper, never()).update(existingSpace);
+        assertEquals(0, existingSpace.getStatus());
+        assertEquals("Retired default space", existingSpace.getSpaceName());
     }
 
     @Test
-    void listActiveSpacesShouldEnsureDefaultSpaceBeforeQuery() {
+    void listAccessibleSpacesShouldNotInitializeDefaultSpace() {
         KnowledgeSpaceServiceImpl service = new KnowledgeSpaceServiceImpl(kbSpaceMapper, kbSpaceMemberMapper);
-        KbSpace defaultSpace = new KbSpace();
-        defaultSpace.setId(KnowledgeSpaceService.DEFAULT_SPACE_ID);
-        defaultSpace.setSpaceName(KnowledgeSpaceService.DEFAULT_SPACE_NAME);
-        defaultSpace.setDescription(KnowledgeSpaceService.DEFAULT_SPACE_DESCRIPTION);
-        defaultSpace.setStatus(1);
-        when(kbSpaceMapper.selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID)).thenReturn(defaultSpace);
-        when(kbSpaceMapper.selectAccessibleByUserId(1001L)).thenReturn(java.util.List.of(defaultSpace));
+        KbSpace memberSpace = new KbSpace();
+        memberSpace.setId(2001L);
+        memberSpace.setStatus(1);
+        when(kbSpaceMapper.selectAccessibleByUserId(1001L)).thenReturn(List.of(memberSpace));
 
-        var spaces = service.listAccessibleSpaces(1001L);
+        List<KbSpace> spaces = service.listAccessibleSpaces(1001L);
 
         assertEquals(1, spaces.size());
-        assertEquals(KnowledgeSpaceService.DEFAULT_SPACE_ID, spaces.get(0).getId());
         verify(kbSpaceMapper).selectAccessibleByUserId(1001L);
+        verify(kbSpaceMapper, never()).selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID);
     }
 
     @Test
     void validateWritableShouldRejectViewerMember() {
         KnowledgeSpaceServiceImpl service = new KnowledgeSpaceServiceImpl(kbSpaceMapper, kbSpaceMemberMapper);
-        KbSpace teamSpace = new KbSpace();
-        teamSpace.setId(2001L);
-        teamSpace.setStatus(1);
+        KbSpace teamSpace = activeSpace(2001L);
         KbSpaceMember viewer = new KbSpaceMember();
         viewer.setRole("VIEWER");
         viewer.setStatus(1);
         when(kbSpaceMapper.selectById(2001L)).thenReturn(teamSpace);
         when(kbSpaceMemberMapper.selectActiveByUserIdAndSpaceId(1001L, 2001L)).thenReturn(viewer);
 
-        org.junit.jupiter.api.Assertions.assertThrows(
-                com.payment.agent.common.exception.BusinessException.class,
-                () -> service.validateWritable(1001L, 2001L)
-        );
+        assertThrows(BusinessException.class, () -> service.validateWritable(1001L, 2001L));
+    }
+
+    @Test
+    void validateReadableShouldRejectDefaultSpaceWithoutActiveMembership() {
+        KnowledgeSpaceServiceImpl service = new KnowledgeSpaceServiceImpl(kbSpaceMapper, kbSpaceMemberMapper);
+        KbSpace defaultSpace = activeSpace(KnowledgeSpaceService.DEFAULT_SPACE_ID);
+        when(kbSpaceMapper.selectById(KnowledgeSpaceService.DEFAULT_SPACE_ID)).thenReturn(defaultSpace);
+        when(kbSpaceMemberMapper.selectActiveByUserIdAndSpaceId(1001L, KnowledgeSpaceService.DEFAULT_SPACE_ID))
+                .thenReturn(null);
+
+        assertThrows(BusinessException.class,
+                () -> service.validateReadable(1001L, KnowledgeSpaceService.DEFAULT_SPACE_ID));
+    }
+
+    private KbSpace activeSpace(Long spaceId) {
+        KbSpace space = new KbSpace();
+        space.setId(spaceId);
+        space.setStatus(1);
+        return space;
     }
 }

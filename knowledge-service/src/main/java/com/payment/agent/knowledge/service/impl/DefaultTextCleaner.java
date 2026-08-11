@@ -4,9 +4,7 @@ import com.payment.agent.knowledge.service.TextCleaner;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Default text cleaner for RAG ingestion.
+ * 默认文本清洗服务接口。
  */
 @Service
 public class DefaultTextCleaner implements TextCleaner {

@@ -13,9 +13,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @since 0.0.1
- * @description 工具服务测试。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：工具服务测试。
  */
 @ExtendWith(MockitoExtension.class)
 class PaymentToolServiceImplTest {

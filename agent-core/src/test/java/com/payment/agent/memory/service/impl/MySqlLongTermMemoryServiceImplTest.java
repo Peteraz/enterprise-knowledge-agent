@@ -19,9 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for MySQL long-term Agent memory service.
+ * MySQL 长期记忆服务实现单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class MySqlLongTermMemoryServiceImplTest {

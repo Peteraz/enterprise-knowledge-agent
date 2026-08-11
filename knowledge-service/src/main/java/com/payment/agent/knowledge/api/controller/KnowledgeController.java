@@ -14,6 +14,7 @@ import com.payment.agent.common.exception.ErrorCode;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
 import java.util.List;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Knowledge document management API.
+ * 知识接口控制器。
  */
 @Validated
 @RestController
@@ -55,6 +54,7 @@ public class KnowledgeController {
                 .toList());
     }
 
+    @PreAuthorize("hasAuthority('knowledge:manage')")
     @PostMapping("/knowledge/upload")
     public ApiResult<KnowledgeUploadResponse> upload(
             @RequestParam @NotNull Long spaceId,
@@ -66,6 +66,7 @@ public class KnowledgeController {
         return ApiResult.success(knowledgeIngestionService.upload(spaceId, file, tags));
     }
 
+    @PreAuthorize("hasAuthority('knowledge:manage')")
     @GetMapping("/knowledge/documents")
     public ApiResult<List<KnowledgeDocumentResponse>> listDocuments(
             @RequestParam(required = false) Long spaceId,
@@ -76,6 +77,7 @@ public class KnowledgeController {
         return ApiResult.success(knowledgeDocumentQueryService.listDocuments(resolvedSpaceId));
     }
 
+    @PreAuthorize("hasAuthority('knowledge:manage')")
     @GetMapping("/knowledge/documents/{documentId}/chunks")
     public ApiResult<List<KnowledgeDocumentChunkResponse>> listChunks(
             @PathVariable Long documentId,
@@ -86,6 +88,7 @@ public class KnowledgeController {
         return ApiResult.success(knowledgeDocumentQueryService.listChunks(documentId));
     }
 
+    @PreAuthorize("hasAuthority('knowledge:manage')")
     @DeleteMapping("/knowledge/documents/{documentId}")
     public ApiResult<Void> deleteDocument(@PathVariable Long documentId, Authentication authentication) {
         Long spaceId = knowledgeDocumentQueryService.getDocumentSpaceId(documentId);
@@ -109,6 +112,6 @@ public class KnowledgeController {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Unauthorized");
         }
-        return user.userId();
+        return user.getUserId();
     }
 }

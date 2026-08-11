@@ -33,7 +33,8 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     public KbSpace ensureDefaultSpace() {
         KbSpace existingSpace = kbSpaceMapper.selectById(DEFAULT_SPACE_ID);
         if (existingSpace != null) {
-            return activateDefaultSpace(existingSpace);
+            // 启动时不得重新启用或覆盖由管理员维护的默认空间。
+            return existingSpace;
         }
 
         KbSpace defaultSpace = new KbSpace();
@@ -48,7 +49,7 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     @Override
     public List<KbSpace> listAccessibleSpaces(Long userId) {
         validateUser(userId);
-        ensureDefaultSpace();
+        // 面向用户的读取操作不得附带创建或重新启用默认空间的副作用。
         return kbSpaceMapper.selectAccessibleByUserId(userId);
     }
 
@@ -56,9 +57,6 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     public void validateReadable(Long userId, Long spaceId) {
         validateUser(userId);
         KbSpace space = activeSpace(spaceId);
-        if (DEFAULT_SPACE_ID.equals(space.getId())) {
-            return;
-        }
         if (activeMember(userId, space.getId()) == null) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "No permission to access knowledge space: " + spaceId);
         }
@@ -68,9 +66,6 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
     public void validateWritable(Long userId, Long spaceId) {
         validateUser(userId);
         KbSpace space = activeSpace(spaceId);
-        if (DEFAULT_SPACE_ID.equals(space.getId())) {
-            return;
-        }
         KbSpaceMember member = activeMember(userId, space.getId());
         if (member == null || ROLE_VIEWER.equalsIgnoreCase(member.getRole())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "No permission to write knowledge space: " + spaceId);
@@ -96,25 +91,5 @@ public class KnowledgeSpaceServiceImpl implements KnowledgeSpaceService {
         if (userId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Unauthorized");
         }
-    }
-
-    private KbSpace activateDefaultSpace(KbSpace existingSpace) {
-        boolean changed = false;
-        if (!DEFAULT_SPACE_NAME.equals(existingSpace.getSpaceName())) {
-            existingSpace.setSpaceName(DEFAULT_SPACE_NAME);
-            changed = true;
-        }
-        if (!DEFAULT_SPACE_DESCRIPTION.equals(existingSpace.getDescription())) {
-            existingSpace.setDescription(DEFAULT_SPACE_DESCRIPTION);
-            changed = true;
-        }
-        if (!Integer.valueOf(ACTIVE_STATUS).equals(existingSpace.getStatus())) {
-            existingSpace.setStatus(ACTIVE_STATUS);
-            changed = true;
-        }
-        if (changed) {
-            kbSpaceMapper.update(existingSpace);
-        }
-        return existingSpace;
     }
 }

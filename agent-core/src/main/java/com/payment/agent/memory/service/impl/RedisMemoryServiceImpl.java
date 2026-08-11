@@ -15,9 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description 基于 Redis 的短期记忆服务，只保存最近上下文，用于 Agent 实时推理。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：基于 Redis 的短期记忆服务，只保存最近上下文，用于 智能体实时推理。
  */
 @Service
 public class RedisMemoryServiceImpl implements MemoryService {

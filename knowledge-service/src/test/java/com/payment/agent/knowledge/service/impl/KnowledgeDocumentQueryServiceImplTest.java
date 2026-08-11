@@ -13,9 +13,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * @author AI Enterprise Knowledge Hub Team
- * @description 知识库文档查询服务测试。
- * @since 0.0.1
+ * 作者：支付智能体团队
+ * 说明：知识库文档查询服务测试。
+ * 版本：0.0.1
  */
 @ExtendWith(MockitoExtension.class)
 class KnowledgeDocumentQueryServiceImplTest {

@@ -3,9 +3,7 @@ package com.payment.agent.rag.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description RAG runtime configuration.
+ * RAG配置属性。
  */
 @ConfigurationProperties(prefix = "payment-agent.rag")
 public class RagProperties {

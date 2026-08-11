@@ -28,9 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Unit tests for authentication service.
+ * 认证服务实现单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
@@ -80,12 +78,12 @@ class AuthServiceImplTest {
                 "alice",
                 "password123",
                 "Alice",
-                "alice@example.com",
-                null
+                "alice@example.com"
         ));
 
         assertNotNull(response.userId());
         assertEquals(List.of("OPERATOR"), response.roles());
+        verify(sysRoleMapper).selectActiveByRoleCode("OPERATOR");
         verify(sysUserRoleMapper).insert(any(SysUserRole.class));
     }
 
@@ -97,8 +95,7 @@ class AuthServiceImplTest {
                 "alice",
                 "password123",
                 "Alice",
-                "alice@example.com",
-                "OPERATOR"
+                "alice@example.com"
         );
 
         assertThrows(BusinessException.class, () -> authService.register(request));

@@ -7,9 +7,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 /**
- * @author AI Enterprise Knowledge Hub 团队
- * @since 0.0.1
- * @description Spring AI Embedding 适配器，是当前默认的向量生成实现。
+ * 作者：支付智能体团队
+ * 版本：0.0.1
+ * 说明：Spring AI Embedding 适配器，是当前默认的向量生成实现。
  */
 @Service
 @ConditionalOnProperty(prefix = "payment-agent.ai", name = "provider", havingValue = "spring-ai", matchIfMissing = true)

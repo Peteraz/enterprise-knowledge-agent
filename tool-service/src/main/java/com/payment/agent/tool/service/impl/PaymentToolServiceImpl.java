@@ -12,9 +12,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Payment domain tools for Spring AI function calling.
+ * 支付工具服务实现。
  */
 @Service
 public class PaymentToolServiceImpl implements PaymentToolService {

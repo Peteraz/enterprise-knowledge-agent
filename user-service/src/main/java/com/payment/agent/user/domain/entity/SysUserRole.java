@@ -5,9 +5,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * @author Payment Agent Team
- * @description User-role relation entity.
- * @since 0.0.1
+ * 系统用户角色数据模型。
  */
 @Data
 public class SysUserRole {

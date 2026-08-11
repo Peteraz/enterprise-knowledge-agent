@@ -9,9 +9,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Redis operations for short-term Agent conversation memory.
+ * Redis 会话记忆仓储接口。
  */
 @Repository
 public class RedisConversationMemoryRepository {

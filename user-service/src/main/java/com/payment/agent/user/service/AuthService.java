@@ -7,9 +7,7 @@ import com.payment.agent.user.api.response.UserProfileResponse;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Authentication application service contract.
+ * 认证服务接口。
  */
 public interface AuthService {
 

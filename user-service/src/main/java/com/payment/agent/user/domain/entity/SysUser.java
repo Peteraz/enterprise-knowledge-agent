@@ -6,9 +6,7 @@ import lombok.Data;
 import lombok.ToString;
 
 /**
- * @author Payment Agent Team
- * @description System user entity.
- * @since 0.0.1
+ * 系统用户数据模型。
  */
 @Data
 @ToString(exclude = "passwordHash")

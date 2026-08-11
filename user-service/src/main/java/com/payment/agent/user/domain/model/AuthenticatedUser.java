@@ -1,17 +1,26 @@
 package com.payment.agent.user.domain.model;
 
+import lombok.Data;
+
 import java.util.List;
 
 /**
- * @author Payment Agent Team
- * @since 0.0.1
- * @description Authenticated user snapshot used by security context and APIs.
+ * 已认证用户数据模型。
  */
-public record AuthenticatedUser(
-        Long userId,
-        String username,
-        String displayName,
-        List<String> roleCodes,
-        List<String> permissionCodes
-) {
+@Data
+public class AuthenticatedUser {
+
+    private final Long userId;
+    private final String username;
+    private final String displayName;
+    private final List<String> roleCodes;
+    private final List<String> permissionCodes;
+
+    public AuthenticatedUser(Long userId, String username, String displayName, List<String> roleCodes, List<String> permissionCodes) {
+        this.userId = userId;
+        this.username = username;
+        this.displayName = displayName;
+        this.roleCodes = roleCodes == null ? List.of() : List.copyOf(roleCodes);
+        this.permissionCodes = permissionCodes == null ? List.of() : List.copyOf(permissionCodes);
+    }
 }
