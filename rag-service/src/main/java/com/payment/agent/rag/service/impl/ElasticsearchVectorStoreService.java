@@ -76,9 +76,9 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
                 createIndex(indexName);
                 return;
             }
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Check Elasticsearch index failed");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Check Elasticsearch index failed", exception);
         } catch (IOException exception) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Elasticsearch is unavailable");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Elasticsearch is unavailable", exception);
         }
     }
 
@@ -104,7 +104,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
             request.setEntity(jsonEntity(payload));
             restClient.performRequest(request);
         } catch (IOException exception) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Delete knowledge vectors failed");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Delete knowledge vectors failed", exception);
         }
     }
 
@@ -121,7 +121,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
             String body = EntityUtils.toString(response.getEntity());
             return parseSearchResults(body);
         } catch (IOException exception) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Vector search failed");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Vector search failed", exception);
         }
     }
 
@@ -151,7 +151,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
             request.setEntity(jsonEntity(mapping));
             restClient.performRequest(request);
         } catch (IOException exception) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Create Elasticsearch index failed");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Create Elasticsearch index failed", exception);
         }
     }
 
@@ -177,7 +177,7 @@ public class ElasticsearchVectorStoreService implements VectorStoreService {
             request.setEntity(jsonEntity(payload));
             restClient.performRequest(request);
         } catch (IOException exception) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Index knowledge chunk failed");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Index knowledge chunk failed", exception);
         }
     }
 

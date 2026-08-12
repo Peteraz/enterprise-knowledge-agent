@@ -69,13 +69,23 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,3s
 
 logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId}]"
   level:
     root: info
     com.payment.agent: debug
@@ -137,3 +147,5 @@ payment-agent:
       issuer: ai-enterprise-knowledge-hub
       secret: ${JWT_SECRET:ai-enterprise-knowledge-hub-local-development-secret-key}
       access-token-ttl: 2h
+  observability:
+    slow-request-threshold: ${SLOW_REQUEST_THRESHOLD:PT1S}

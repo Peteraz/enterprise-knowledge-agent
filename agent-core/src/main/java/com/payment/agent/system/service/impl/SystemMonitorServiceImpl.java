@@ -11,6 +11,8 @@ import com.payment.agent.system.api.response.RuntimeSettingsResponse;
 import com.payment.agent.system.service.SystemMonitorService;
 import org.elasticsearch.client.Request;
 import org.elasticsearch.client.RestClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -28,8 +30,10 @@ import java.util.List;
 @Service
 public class SystemMonitorServiceImpl implements SystemMonitorService {
 
+    private static final Logger log = LoggerFactory.getLogger(SystemMonitorServiceImpl.class);
     private static final String UP = "UP";
     private static final String DOWN = "DOWN";
+    private static final String CONNECTION_FAILED = "连接不可用";
 
     private final KbSpaceMapper kbSpaceMapper;
     private final KbDocumentMapper kbDocumentMapper;
@@ -141,7 +145,8 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
         try (Connection connection = dataSource.getConnection()) {
             return new ConnectionStatusResponse.ServiceStatus("MySQL", UP, connection.getMetaData().getURL());
         } catch (Exception exception) {
-            return new ConnectionStatusResponse.ServiceStatus("MySQL", DOWN, exception.getMessage());
+            log.warn("dependency_health_check_failed dependency=MySQL", exception);
+            return new ConnectionStatusResponse.ServiceStatus("MySQL", DOWN, CONNECTION_FAILED);
         }
     }
 
@@ -150,7 +155,8 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
             String pong = redisTemplate.getConnectionFactory().getConnection().ping();
             return new ConnectionStatusResponse.ServiceStatus("Redis", UP, pong);
         } catch (Exception exception) {
-            return new ConnectionStatusResponse.ServiceStatus("Redis", DOWN, exception.getMessage());
+            log.warn("dependency_health_check_failed dependency=Redis", exception);
+            return new ConnectionStatusResponse.ServiceStatus("Redis", DOWN, CONNECTION_FAILED);
         }
     }
 
@@ -159,7 +165,8 @@ public class SystemMonitorServiceImpl implements SystemMonitorService {
             restClient.performRequest(new Request("GET", "/_cluster/health"));
             return new ConnectionStatusResponse.ServiceStatus("Elasticsearch", UP, "Cluster health endpoint reachable");
         } catch (Exception exception) {
-            return new ConnectionStatusResponse.ServiceStatus("Elasticsearch", DOWN, exception.getMessage());
+            log.warn("dependency_health_check_failed dependency=Elasticsearch", exception);
+            return new ConnectionStatusResponse.ServiceStatus("Elasticsearch", DOWN, CONNECTION_FAILED);
         }
     }
 }

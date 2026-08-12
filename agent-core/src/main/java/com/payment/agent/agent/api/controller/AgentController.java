@@ -9,6 +9,7 @@ import com.payment.agent.common.ai.AiCallCancelledException;
 import com.payment.agent.common.api.ApiResult;
 import com.payment.agent.common.exception.BusinessException;
 import com.payment.agent.common.exception.ErrorCode;
+import com.payment.agent.common.observability.RequestCorrelation;
 import com.payment.agent.knowledge.service.KnowledgeSpaceService;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
 import jakarta.validation.Valid;
@@ -17,6 +18,9 @@ import java.io.UncheckedIOException;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
@@ -38,6 +42,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 @PreAuthorize("hasAuthority('chat:use')")
 public class AgentController {
+
+    private static final Logger log = LoggerFactory.getLogger(AgentController.class);
 
     private final AgentOrchestrator agentOrchestrator;
     private final KnowledgeSpaceService knowledgeSpaceService;
@@ -70,15 +76,20 @@ public class AgentController {
         emitter.onError(error -> cancelTask.run());
 
         SecurityContext securityContext = copySecurityContext();
+        String requestId = RequestCorrelation.currentRequestId();
         try {
             Future<?> task = sseTaskExecutor.submit(() -> {
                 if (cancelled.get()) {
                     return;
                 }
                 SecurityContextHolder.setContext(securityContext);
+                if (requestId != null) {
+                    MDC.put(RequestCorrelation.MDC_REQUEST_ID, requestId);
+                }
                 try {
                     streamChat(resolveRequest(request), emitter, cancelled);
                 } finally {
+                    MDC.remove(RequestCorrelation.MDC_REQUEST_ID);
                     SecurityContextHolder.clearContext();
                 }
             });
@@ -87,6 +98,7 @@ public class AgentController {
                 task.cancel(true);
             }
         } catch (TaskRejectedException exception) {
+            log.warn("agent_stream_rejected reason=task_queue_full", exception);
             emitter.completeWithError(new BusinessException(ErrorCode.INTERNAL_ERROR, "流式请求过多，请稍后重试"));
         }
         return emitter;
@@ -132,8 +144,9 @@ public class AgentController {
                 emitter.complete();
                 return;
             }
+            log.error("agent_stream_failed", exception);
             try {
-                send(emitter, AgentChatStreamEvent.error(exception.getMessage()));
+                send(emitter, AgentChatStreamEvent.error("流式处理失败，请稍后重试"));
             } catch (IOException ignored) {
                 // 客户端已断开，无需继续发送错误事件。
             }

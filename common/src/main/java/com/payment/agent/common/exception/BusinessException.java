@@ -12,6 +12,14 @@ public class BusinessException extends RuntimeException {
         this.code = code;
     }
 
+    /**
+     * 在适配外部依赖异常时保留根因，供统一异常边界记录诊断日志。
+     */
+    public BusinessException(Integer code, String message, Throwable cause) {
+        super(message, cause);
+        this.code = code;
+    }
+
     public Integer getCode() {
         return code;
     }
