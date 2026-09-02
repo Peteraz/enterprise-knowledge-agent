@@ -13,11 +13,11 @@
 | Vue3 Web UI | 登录、聊天、知识库、历史记录、系统监控、设置 |
 | JWT 登录 | 用户注册、登录、鉴权、当前用户信息 |
 | RAG 知识库 | Markdown/TXT/PDF/DOCX 上传、文本解析、切片、Embedding、ES 向量检索 |
-| Agent | 意图识别、工具决策、工具调用、知识检索、最终回答 |
+| Agent | 规则优先的意图路由、工具决策、工具调用、知识检索、最终回答 |
 | Tool Calling | 示例工具包含 `queryOrder`、`queryErrorCode`、`searchKnowledge` |
 | Memory | Redis 短期记忆、MySQL 长期对话记录 |
 | Streaming Chat | 前端 SSE 流式显示 Agent 回答 |
-| Dashboard | 知识库、文档、Chunk、调用量、Token、趋势图 |
+| Dashboard | 知识库、文档、Chunk、消息量、Token 估算、趋势图 |
 | MCP Server | 将现有工具能力暴露给 MCP Client |
 
 ## 技术栈
@@ -114,6 +114,25 @@ $env:SPRING_AI_OPENAI_EMBEDDING_OPTIONS_DIMENSIONS="1536"
 $env:EMBEDDING_DIMENSIONS="1536"
 ```
 
+默认使用 Spring AI；如需切换到 LangChain4j 适配器，可设置：
+
+```powershell
+$env:PAYMENT_AI_PROVIDER="langchain4j"
+$env:LANGCHAIN4J_API_KEY=$env:OPENAI_API_KEY
+$env:LANGCHAIN4J_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"
+```
+
+### Agent 意图路由
+
+默认启用“规则优先、模型兜底”路由：明确的退款失败、订单查询和非支付类流程问题不会再调用意图分类模型；表达模糊时才调用模型分类。可通过以下环境变量调整：
+
+```powershell
+$env:AGENT_INTENT_RULE_FIRST_ENABLED="true"
+$env:AGENT_INTENT_CLASSIFIER_FALLBACK_ENABLED="true"
+# 灰度比对规则与模型结果；开启后会额外产生一次分类模型调用。
+$env:AGENT_INTENT_SHADOW_CLASSIFICATION_ENABLED="false"
+```
+
 数据库和中间件默认配置：
 
 ```powershell
@@ -179,7 +198,7 @@ http://localhost:5173
 http://localhost:5173
 ```
 
-如果没有用户，可以先用 API 注册一个管理员账号，也可以在你自己的初始化 SQL 中维护用户。
+注册 API 当前只会创建 `OPERATOR` 用户；它不能通过请求体指定管理员角色，也不会自动加入知识空间。要使用聊天和知识库，请按下文的“初始化本地管理员与默认知识空间成员关系”完成本地开发初始化。
 
 ### 2. 聊天
 
@@ -231,10 +250,10 @@ test-data/refund-failure-sop.md
 - 文档数量
 - Chunk 数量
 - Embedding 数量
-- Agent 调用次数
-- Tool 调用次数
-- Token 消耗
-- 最近 7 天趋势
+- 消息数量、Token 估算与今日请求数
+- 最近 7 天消息趋势
+
+说明：当前 `Agent calls`、`Tool calls` 和平均响应时间卡片仍是预留字段，不代表实际调用统计；Token 数量根据保存消息的文本长度估算，不是模型提供商的计费 token。
 
 ### 6. 设置
 
@@ -260,7 +279,7 @@ $baseUrl="http://localhost:18080/api"
 
 ```powershell
 @'
-{"username":"admin","password":"Password123!","displayName":"Admin","roleCode":"ADMIN"}
+{"username":"admin","password":"Password123!","displayName":"Admin"}
 '@ | Set-Content -Encoding utf8 register.json
 
 curl.exe -X POST "$baseUrl/auth/register" `
@@ -269,6 +288,24 @@ curl.exe -X POST "$baseUrl/auth/register" `
 ```
 
 如果提示用户已存在，可以直接登录。
+
+### 2.1 初始化本地管理员与默认知识空间成员关系
+
+注册接口默认创建 `OPERATOR` 角色。以下命令仅用于本地 Docker 开发环境：为刚注册的用户追加 `ADMIN` 角色，并赋予默认知识空间的写入权限。先从注册响应中取得 `userId`，再执行：
+
+```powershell
+$userId = "注册响应 data.userId"
+
+docker exec payment-agent-mysql mysql -upayment_agent -ppayment_agent payment_agent -e "
+INSERT INTO sys_user_role (id, user_id, role_id)
+VALUES (UUID_SHORT(), $userId, 1001)
+ON DUPLICATE KEY UPDATE deleted = 0;
+INSERT INTO kb_space_member (id, space_id, user_id, role, status)
+VALUES (UUID_SHORT(), 1, $userId, 'OWNER', 1)
+ON DUPLICATE KEY UPDATE role = 'OWNER', status = 1, deleted = 0;"
+```
+
+完成后重新登录，使 JWT 重新加载管理员权限。生产环境应通过正式的用户与知识空间成员管理流程完成授权，不应直接执行 SQL。
 
 ### 3. 登录并保存 Token
 
@@ -350,12 +387,13 @@ Invoke-RestMethod -Method GET -Uri "$baseUrl/system/connections" -Headers $heade
 
 ## MCP Server
 
-项目包含独立 MCP Server 模块，可将现有企业工具暴露给 MCP Client。
+项目包含独立 MCP Server 模块，可将现有企业工具暴露给 MCP Client。MCP Server 必须配置 API Key，并且 Client 连接 SSE 和 Messages 端点时必须携带 `X-MCP-API-Key` 请求头。
 
 启动：
 
 ```powershell
 cd D:\skiltest\payment-agent
+$env:MCP_API_KEY="replace-with-a-local-development-secret"
 mvn.cmd -pl payment-mcp-server -am spring-boot:run
 ```
 
@@ -420,6 +458,8 @@ Invoke-RestMethod -Method GET -Uri "$baseUrl/auth/me" -Headers $headers
 ```
 
 如果刚改过 `JWT_SECRET` 或 `issuer`，旧 token 会失效，重新登录即可。
+
+若 `/agent/chat` 或知识库接口返回知识空间权限错误，还需确认该用户已加入目标 `kb_space_member`；仅拥有 `ADMIN` 或 `OPERATOR` 角色不足以获得知识空间访问权限。
 
 ### 4. MySQL Access denied
 

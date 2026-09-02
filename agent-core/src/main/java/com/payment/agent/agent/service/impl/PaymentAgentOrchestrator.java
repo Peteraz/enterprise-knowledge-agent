@@ -98,11 +98,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         state.addStep(AgentStepType.THOUGHT, "IntentRecognition", "Recognized intent: " + intent);
 
         boolean needTools = needTools(request.getMessage(), intent);
-        state.addStep(
-                AgentStepType.THOUGHT,
-                "ToolDecision",
-                needTools ? "The question needs payment domain tools." : "The question can be answered by knowledge search."
-        );
+        state.addStep(AgentStepType.THOUGHT, "ToolDecision", needTools ? "The question needs payment domain tools." : "The question can be answered by knowledge search.");
 
         String orderNo = extractOrderNo(request.getMessage());
         OrderToolResult order = null;
@@ -148,9 +144,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
     private String resolveIntent(String message) {
         // 高置信规则优先，命中时跳过一次分类模型调用，降低成本、延迟和额外故障点。
-        Optional<String> ruleIntent = intentRoutingProperties.isRuleFirstEnabled()
-                ? resolveRuleIntent(message)
-                : Optional.empty();
+        Optional<String> ruleIntent = intentRoutingProperties.isRuleFirstEnabled() ? resolveRuleIntent(message) : Optional.empty();
         if (ruleIntent.isPresent()) {
             String intent = ruleIntent.get();
             shadowClassify(message, intent);
