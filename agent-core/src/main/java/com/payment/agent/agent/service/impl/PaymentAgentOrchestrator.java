@@ -2,6 +2,7 @@ package com.payment.agent.agent.service.impl;
 
 import com.payment.agent.agent.api.request.AgentChatRequest;
 import com.payment.agent.agent.api.response.AgentChatResponse;
+import com.payment.agent.agent.config.AgentIntentRoutingProperties;
 import com.payment.agent.agent.domain.enums.AgentRunStatus;
 import com.payment.agent.agent.domain.enums.AgentStepType;
 import com.payment.agent.agent.domain.model.AgentContext;
@@ -19,10 +20,14 @@ import com.payment.agent.tool.service.KnowledgeToolService;
 import com.payment.agent.tool.service.PaymentToolService;
 import com.payment.agent.user.domain.model.AuthenticatedUser;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -37,6 +42,10 @@ import org.springframework.util.StringUtils;
 public class PaymentAgentOrchestrator implements AgentOrchestrator {
 
     private static final Pattern ORDER_NO_PATTERN = Pattern.compile("(?:order|订单)[^0-9]*([0-9]{4,32})", Pattern.CASE_INSENSITIVE);
+    private static final Logger log = LoggerFactory.getLogger(PaymentAgentOrchestrator.class);
+    private static final Set<String> SUPPORTED_INTENTS = Set.of(
+            "REFUND_FAILED", "PAYMENT_QUERY", "KNOWLEDGE_QA", "UNKNOWN"
+    );
 
     private final AiChatService aiChatService;
     private final PaymentToolService paymentToolService;
@@ -44,6 +53,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
     private final AgentStateRepository agentStateRepository;
     private final MemoryService memoryService;
     private final LongTermMemoryService longTermMemoryService;
+    private final AgentIntentRoutingProperties intentRoutingProperties;
 
     public PaymentAgentOrchestrator(
             AiChatService aiChatService,
@@ -51,7 +61,8 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
             KnowledgeToolService knowledgeToolService,
             AgentStateRepository agentStateRepository,
             MemoryService memoryService,
-            LongTermMemoryService longTermMemoryService
+            LongTermMemoryService longTermMemoryService,
+            AgentIntentRoutingProperties intentRoutingProperties
     ) {
         this.aiChatService = aiChatService;
         this.paymentToolService = paymentToolService;
@@ -59,6 +70,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         this.agentStateRepository = agentStateRepository;
         this.memoryService = memoryService;
         this.longTermMemoryService = longTermMemoryService;
+        this.intentRoutingProperties = intentRoutingProperties;
     }
 
     @Override
@@ -80,7 +92,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         List<MemoryMessageDto> recentContext = loadRecentContext(request, currentUserId);
         persistUserMessage(request, currentUserId);
 
-        String intent = recognizeIntent(request.getMessage());
+        String intent = resolveIntent(request.getMessage());
         state.setIntent(intent);
         state.setStatus(AgentRunStatus.INTENT_RECOGNIZED);
         state.addStep(AgentStepType.THOUGHT, "IntentRecognition", "Recognized intent: " + intent);
@@ -134,7 +146,69 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
         );
     }
 
-    private String recognizeIntent(String message) {
+    private String resolveIntent(String message) {
+        // 高置信规则优先，命中时跳过一次分类模型调用，降低成本、延迟和额外故障点。
+        Optional<String> ruleIntent = intentRoutingProperties.isRuleFirstEnabled()
+                ? resolveRuleIntent(message)
+                : Optional.empty();
+        if (ruleIntent.isPresent()) {
+            String intent = ruleIntent.get();
+            shadowClassify(message, intent);
+            log.debug("agent_intent_routed route=rule intent={}", intent);
+            return intent;
+        }
+        if (!intentRoutingProperties.isClassifierFallbackEnabled()) {
+            // 关闭模型兜底时，模糊问题按知识问答处理，保证接口仍可提供基础服务。
+            log.debug("agent_intent_routed route=default intent=KNOWLEDGE_QA");
+            return "KNOWLEDGE_QA";
+        }
+        String intent = classifyIntent(message);
+        log.debug("agent_intent_routed route=model intent={}", intent);
+        return intent;
+    }
+
+    private Optional<String> resolveRuleIntent(String message) {
+        // 规则按业务明确程度排序；未命中才交给模型分类，避免规则过宽造成误路由。
+        String normalizedMessage = message.toLowerCase(Locale.ROOT);
+        if (containsAny(normalizedMessage, "退款", "refund") && containsAny(normalizedMessage, "失败", "failed")) {
+            return Optional.of("REFUND_FAILED");
+        }
+        if (containsAny(normalizedMessage, "订单", "order")) {
+            return Optional.of("PAYMENT_QUERY");
+        }
+        if (containsAny(normalizedMessage, "sop", "流程", "规则", "规范", "说明", "如何", "怎么", "怎么办", "how", "what", "why")
+                && !containsAny(normalizedMessage, "退款", "refund", "订单", "order", "支付", "payment", "失败", "failed")) {
+            return Optional.of("KNOWLEDGE_QA");
+        }
+        return Optional.empty();
+    }
+
+    private boolean containsAny(String message, String... keywords) {
+        for (String keyword : keywords) {
+            if (message.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void shadowClassify(String message, String ruleIntent) {
+        // 灰度模式只记录规则与模型的差异，不让影子调用失败影响当前请求。
+        if (!intentRoutingProperties.isShadowClassificationEnabled()) {
+            return;
+        }
+        try {
+            String modelIntent = classifyIntent(message);
+            if (!ruleIntent.equals(modelIntent)) {
+                log.warn("agent_intent_shadow_mismatch ruleIntent={} modelIntent={}", ruleIntent, modelIntent);
+            }
+        } catch (Exception exception) {
+            log.warn("agent_intent_shadow_classification_failed", exception);
+        }
+    }
+
+    private String classifyIntent(String message) {
+        // 只有规则无法确定时才调用分类模型；模型结果随后会经过固定标签白名单校验。
         String prompt = """
                 You are an intent classifier for a payment support Agent.
                 Return only one label:
@@ -151,7 +225,7 @@ public class PaymentAgentOrchestrator implements AgentOrchestrator {
             return fallbackIntent(message);
         }
         String normalized = intent.trim().replaceAll("[^A-Z_]", "");
-        return StringUtils.hasText(normalized) ? normalized : fallbackIntent(message);
+        return SUPPORTED_INTENTS.contains(normalized) ? normalized : fallbackIntent(message);
     }
 
     private String fallbackIntent(String message) {

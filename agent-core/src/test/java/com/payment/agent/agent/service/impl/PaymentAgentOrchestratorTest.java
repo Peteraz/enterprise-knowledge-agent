@@ -6,9 +6,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.payment.agent.agent.api.request.AgentChatRequest;
+import com.payment.agent.agent.config.AgentIntentRoutingProperties;
 import com.payment.agent.agent.domain.enums.AgentStepType;
 import com.payment.agent.agent.repository.InMemoryAgentStateRepository;
 import com.payment.agent.common.ai.AiChatService;
@@ -55,10 +58,10 @@ class PaymentAgentOrchestratorTest {
                 knowledgeToolService,
                 new InMemoryAgentStateRepository(),
                 memoryService,
-                longTermMemoryService
+                longTermMemoryService,
+                new AgentIntentRoutingProperties()
         );
 
-        when(aiChatService.call(contains("intent classifier"))).thenReturn("REFUND_FAILED");
         when(paymentToolService.queryOrder("10086")).thenReturn(new OrderToolResult(
                 "10086",
                 "PAID",
@@ -99,6 +102,7 @@ class PaymentAgentOrchestratorTest {
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("queryOrder")));
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("queryErrorCode")));
         assertTrue(response.steps().stream().anyMatch(step -> step.name().equals("searchKnowledge")));
+        verify(aiChatService, never()).call(contains("intent classifier"));
     }
 
     @Test
@@ -109,7 +113,8 @@ class PaymentAgentOrchestratorTest {
                 knowledgeToolService,
                 new InMemoryAgentStateRepository(),
                 memoryService,
-                longTermMemoryService
+                longTermMemoryService,
+                new AgentIntentRoutingProperties()
         );
         when(aiChatService.call(contains("intent classifier"))).thenReturn("KNOWLEDGE_QA");
         when(knowledgeToolService.searchKnowledge(any(), eq(1L))).thenReturn(new KnowledgeToolResult("hello", List.of()));
@@ -126,5 +131,6 @@ class PaymentAgentOrchestratorTest {
 
         assertEquals("hello world", response.answer());
         assertEquals(List.of("hello ", "world"), deltas);
+        verify(aiChatService).call(contains("intent classifier"));
     }
 }

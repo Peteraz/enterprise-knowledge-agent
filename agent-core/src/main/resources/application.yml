@@ -107,6 +107,12 @@ payment-agent:
       embedding-model: ${LANGCHAIN4J_EMBEDDING_MODEL:${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}}
       temperature: ${LANGCHAIN4J_TEMPERATURE:0.7}
   agent:
+    intent-routing:
+      # 明确业务意图优先走规则；未命中时才调用模型分类。
+      rule-first-enabled: ${AGENT_INTENT_RULE_FIRST_ENABLED:true}
+      classifier-fallback-enabled: ${AGENT_INTENT_CLASSIFIER_FALLBACK_ENABLED:true}
+      # 灰度期间可只记录规则与模型分类是否一致；默认关闭以避免额外模型调用。
+      shadow-classification-enabled: ${AGENT_INTENT_SHADOW_CLASSIFICATION_ENABLED:false}
     streaming:
       # SSE 与 AI 调用使用不同线程池，客户端断连或超时会取消对应任务。
       core-pool-size: ${AGENT_SSE_CORE_POOL_SIZE:4}

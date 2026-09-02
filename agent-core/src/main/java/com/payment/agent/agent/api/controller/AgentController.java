@@ -60,21 +60,26 @@ public class AgentController {
 
     @PostMapping("/agent/chat")
     public ApiResult<AgentChatResponse> chat(@Valid @RequestBody AgentChatRequest request, Authentication authentication) {
+        // 同步接口：先校验用户是否能读取目标知识空间，再等待编排器返回完整答案。
         knowledgeSpaceService.validateReadable(currentUserId(authentication), resolvedSpaceId(request));
         return ApiResult.success(agentOrchestrator.run(resolveRequest(request)));
     }
 
     @PostMapping(value = "/agent/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter chatStream(@Valid @RequestBody AgentChatRequest request, Authentication authentication) {
+        // 流式接口：校验通过后立即建立 SSE 连接，耗时工作交给后台线程。
         knowledgeSpaceService.validateReadable(currentUserId(authentication), resolvedSpaceId(request));
+        // HTTP 线程只负责建连；模型调用在独立线程池中执行，避免占满 Web 工作线程。
         SseEmitter emitter = new SseEmitter(streamingProperties.getTimeout().toMillis());
         AtomicBoolean cancelled = new AtomicBoolean(false);
         AtomicReference<Future<?>> taskReference = new AtomicReference<>();
         Runnable cancelTask = () -> cancelTask(taskReference, cancelled);
+        // 客户端断连、连接超时或底层写入失败时，统一取消后台模型任务。
         emitter.onTimeout(cancelTask);
         emitter.onCompletion(cancelTask);
         emitter.onError(error -> cancelTask.run());
 
+        // 异步线程默认不会继承认证信息和 MDC，因此在提交前显式复制请求上下文。
         SecurityContext securityContext = copySecurityContext();
         String requestId = RequestCorrelation.currentRequestId();
         try {
@@ -119,6 +124,7 @@ public class AgentController {
     }
 
     private void streamChat(AgentChatRequest request, SseEmitter emitter, AtomicBoolean cancelled) {
+        // 按 stage、delta、metadata、done 的顺序向前端发送完整的流式会话生命周期。
         try {
             assertActive(cancelled);
             send(emitter, AgentChatStreamEvent.stage("思考中..."));
@@ -138,6 +144,7 @@ public class AgentController {
             send(emitter, AgentChatStreamEvent.done(response));
             emitter.complete();
         } catch (AiCallCancelledException exception) {
+            // 取消是预期控制流，不向已断开的客户端额外报错。
             emitter.complete();
         } catch (Exception exception) {
             if (cancelled.get() || Thread.currentThread().isInterrupted()) {
@@ -146,6 +153,7 @@ public class AgentController {
             }
             log.error("agent_stream_failed", exception);
             try {
+                // 流已建立后无法可靠返回普通 HTTP 错误，因此改用 SSE error 事件通知前端。
                 send(emitter, AgentChatStreamEvent.error("流式处理失败，请稍后重试"));
             } catch (IOException ignored) {
                 // 客户端已断开，无需继续发送错误事件。

@@ -10,7 +10,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  * SSE 任务独立线程池，防止慢客户端或长流式回答挤占 AI 调用线程。
  */
 @Configuration
-@EnableConfigurationProperties(AgentStreamingProperties.class)
+@EnableConfigurationProperties({AgentStreamingProperties.class, AgentIntentRoutingProperties.class})
 public class AgentStreamingConfiguration {
 
     @Bean(name = "agentSseTaskExecutor")
